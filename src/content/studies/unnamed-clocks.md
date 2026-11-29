@@ -188,10 +188,10 @@ A route-specific multiplier is as close as this engine gets to a spot price, and
 than a market.
 
 Nor can the two obvious extensions add one. A NewGRF sets `initial_payment`, which is a global base. A
-GameScript can *read* a price (`GSEconomy::GetPrice`) and cannot set one — and, sharper still, **there is no
-cargo-delivered event at all**: the twenty-six GameScript event types cover vehicles, companies, subsidies,
-industries, towns, disasters and story pages, and not one of them is a trade. So even *observing* the
-economy means sampling station and vehicle cargo every tick and diffing it.
+GameScript can *read* a price (`GSEconomy::GetPrice`) and cannot set one — and there is **no cargo-delivered
+event**: the twenty-six GameScript event types cover vehicles, companies, subsidies, industries, towns,
+disasters and story pages, and not one of them is a trade. (There is a *monitor*, which is better than an
+event for a ledger — see below.) So observing the economy means polling, not subscribing.
 
 Which settles where a regional economy has to live. The engine moves the cargo; the proxy prices it. That
 makes the price surface the third thing the proxy owns, after plans and the clock — and it reframes
@@ -269,6 +269,40 @@ sample has a tick of ambiguity on which hop a delivery belonged to.
 
 Which puts the whole design in one line: **the engine settles, the script states, the ledger audits.** The
 first is free, the second is four fields, and the third is a sampler.
+
+## The sampler is already in the API, and it is not a memory reader
+
+There is no console command that reads memory. `dump_info` dumps NewGRF type lists (`roadtypes`, `railtypes`,
+`cargotypes`) and `dumpsmf` writes a MIDI file; those are the only registrations outside `console_cmds.cpp`. The
+admin port can only run console commands, so "query an object if you know where it lives" is not reachable from
+there — and on a build with no symbols and ASLR it would be a patch and a fragile one, not a feature.
+
+What is reachable is better, and it is already in the API: **`GSCargoMonitor`**.
+
+- `GetTownDeliveryAmount(company, cargo, town, keep_monitoring)`
+- `GetIndustryDeliveryAmount(company, cargo, industry, keep_monitoring)`
+- and the two pickup counterparts
+  ([`script_cargomonitor.hpp:53-88`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_cargomonitor.hpp#L53-L88)).
+
+Each returns the amount delivered since the last call for that key and resets unless `keep_monitoring` is true.
+So a GameScript polling once a day gets **amounts delivered, per company, per cargo, per destination** — a
+daily settlement feed with no sampling ambiguity, because the monitor accumulates rather than the reader
+guessing.
+
+And the way out of the game is the same pattern Railhead already uses: `GSAdmin::Send(table)` serialises a
+Squirrel table to JSON and posts it as `ServerGameScript` to every admin client
+([`script_admin.cpp:117-136`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_admin.cpp#L117-L136)),
+with `AdminGameScript` as the reverse channel. So the ledger's input is a JSON line per day, not a memory scan.
+
+**Which moves the audit gap, and shrinks it.** A contract's *terms* are all auditable: volume and destination
+by the monitor, and the deadline by polling daily and seeing which day the amount crossed the target. What is
+still opaque is the *settlement* — the cargo's age and the feeder share it carried — because neither is in the
+script API. So "was the coal delivered on time" is answerable, and "was it delivered young, and who was owed
+what along the way" is not.
+
+That is the right shape for a fix, too: an API addition (`GSVehicle::GetCargoAge`, a feeder-share getter) is
+upstreamable, stable and cheap, where a memory reader is none of those. The gap is a missing getter, not a
+missing address.
 
 ## A single clock is a well-balanced system, and not a game
 
