@@ -543,6 +543,33 @@ interchange. What the station charges instead is a different clock: the rating u
 `time_since_pickup` saturates after 255 of those — around 637 days — at which point the cargo is truncated,
 which is the draw we met above. Patience is subsidised for about two years and then the cargo is destroyed.
 
+### A NewGRF can turn the clock off, and the geometry collapses
+
+The aging period is a raw 16-bit word with no validation at all: `ei->cargo_age_period = buf.ReadWord()`
+([`newgrf_act0_trains.cpp:286-288`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/newgrf/newgrf_act0_trains.cpp#L286-L288),
+and the same three lines in the ship, road and aircraft handlers). And the vehicle tick skips ageing
+entirely when the value is zero (`if (v->vcache.cached_cargo_age_period != 0)`).
+
+So **`0` means cargo never ages**, and one and the same field spans "never" (0), "ages 74 times a game day"
+(1), and "ages every 65535 ticks" (65535). A NewGRF can therefore make one class of vehicle age-free — which
+is an HTTP packet with an infinite TTL, and it is one property away.
+
+What it cannot do is wrap the counter. `VehicleCargoList::AgeCargo` stops at `UINT16_MAX` deliberately: the
+age saturates rather than rolling over, which is the one guardrail in the mechanism and the reason a long
+enough trip cannot become a short one.
+
+The packet reading is close enough to be useful: a `CargoPacket` carries a header (`periods_in_transit`,
+`source`, `first_station`, `next_hop`), a payload (`count`), a hop-free transport (the link graph draws
+nothing), a TTL of its own at the station (`time_since_pickup` to truncation), and a drop that draws. A
+network where every hop is free and only production and drop cost anything.
+
+Which is why the clock is doing more work than it looks. Turn ageing off and the time factor is pinned at its
+maximum, so income becomes `distance × 255 × pieces` — strictly increasing in distance, with no cost to
+waiting. The optimal network under that rule is a star: one hub, the longest possible hops, and no reason to
+localise anything. The 2.5-day period is what makes short-haul viable at all, and the per-engine override is
+what lets a fleet arbitrage it — the same cargo, the same distance, a different price, because it rode a
+different engine.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
