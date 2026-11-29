@@ -365,9 +365,11 @@ at once — and the pin says which, and which of them is a setting.
   derived from that setting, so a longer calendar year means more than 74 ticks per day
   ([`timer_game_calendar.cpp:102-110`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/timer/timer_game_calendar.cpp#L102-L110)).
   It is the unit of every timer, and therefore of towns, subsidies and industry changes.
-- **A price** is a function of *days*, not ticks: `GetTransportedGoodsIncome(…, transit_periods, …)`, with
-  the periods scaled by `economy.cargo_aging_rate`
+- **A price** is a function of *aging periods*, not ticks and not quite days:
+  `GetTransportedGoodsIncome(…, transit_periods, …)`, with the periods scaled by `economy.cargo_aging_rate`
   ([`economy.cpp:955-964`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L955-L964)).
+  A period is 185 ticks — two and a half days by default — and a NewGRF can set it per engine, so the unit
+  the price is counted in is itself a property of the vehicle.
 
 So the three quantities the lament names — how long a day is, what a delivery is worth, how quickly a train
 bleeds speed — are counted on three different clocks, and at least two of them are settings. Change the day
@@ -512,6 +514,34 @@ Which leaves two ways to be well balanced, and they are opposites. Collapse the 
 solvable balance, no game. Or keep several clocks and **name them**, so a quantity can be stated in the unit
 it is actually measured in. The original engine did neither on purpose, which is why the lament exists; a lab
 that owns its sync gets to choose, and `local-time` is the vocabulary for choosing the second.
+
+### Who got the on-time delivery?
+
+The natural reading of "transit days" is wrong in two ways, and both are worth knowing before anyone prices
+a route by hand.
+
+**Only time aboard counts.** `periods_in_transit` is advanced by `VehicleCargoList::AgeCargo`, called from
+the vehicle tick ([`vehicle.cpp:1021-1026`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L1021-L1026)),
+and there is no equivalent on `StationCargoList` at all. So:
+
+| the month in the question | counted? |
+| --- | --- |
+| a month **loading** at the platform | **no** — the cargo is still the station's |
+| a day **in a depot**, cargo aboard | **yes** — the vehicle ages its cargo whether it moves or not |
+| a year **crossing the map** | yes, one period per 185 ticks |
+| a week **unloading** | **no**, once it is off the vehicle |
+| waiting at an interchange | **no**, however long |
+
+**And a period is not a day.** It is `Ticks::CARGO_AGING_TICKS = 185`, two and a half days, and
+`PROP_*_CARGO_AGE_PERIOD` lets a NewGRF change it per engine. So two trains carrying the same cargo over the
+same distance can pay differently because one of them was defined to age its cargo faster — the clock is a
+*vehicle property*, which is a sentence that would be strange in any other engine and is normal here.
+
+So the answer to "who got the on-time delivery" is: nobody, in the sense you meant. The shipment is scored on
+the loaded legs only, which is why a consolidation hub is price-free — wait as long as you like at the
+interchange. What the station charges instead is a different clock: the rating updates every 185 ticks, and
+`time_since_pickup` saturates after 255 of those — around 637 days — at which point the cargo is truncated,
+which is the draw we met above. Patience is subsidised for about two years and then the cargo is destroyed.
 
 ## Can a script override the draws?
 
