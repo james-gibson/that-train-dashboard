@@ -16,3 +16,5 @@
 {"event":"rotation","rotation":"r000008","isotope":"studies","subject":"bf5a831","gates":["build","guard"],"at":"2026-11-29T03:40:21.760Z"}
 {"event":"open","isotope":"studies","note":"what a native client accepts","at":"2026-11-29T03:45:55.639Z"}
 {"event":"rotation","rotation":"r000009","isotope":"studies","subject":"2685cc7","gates":["build","guard"],"at":"2026-11-29T03:45:55.814Z"}
+{"event":"open","isotope":"studies","note":"sixth study: one log, many times","at":"2026-11-29T03:55:00.963Z"}
+{"event":"rotation","rotation":"r000010","isotope":"studies","subject":"7ec3c75","gates":["build","guard"],"at":"2026-11-29T03:55:01.130Z"}
