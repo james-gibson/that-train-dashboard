@@ -56,6 +56,21 @@ Citybound frames the same idea as inspecting a city "across many scales of time 
 the object you undo, redo and combine — and with only the differences communicated. Here the plan is a log
 and the scales are windows in local-time's sense.
 
+**Four surfaces, and what each one reaches.** A launcher wrapping the process needs no engine patch to
+get a long way, but each surface has an edge, and two of the edges matter:
+
+| surface | reaches | does not reach |
+| --- | --- | --- |
+| the launcher (process, config, stdin console, savegames on disk) | lifecycle, settings, `save` / `load` / `pause`, the savegame bytes, every log and trace | anything inside a frame; there is no console verb for building |
+| a GameScript | the whole world read-only, goals, story pages, news, `ScriptEventCompanyInTrouble` and the rest of the event stream | construction — the `@api game` set has no building API at all |
+| an AI | construction and vehicle commands for its own company; it *is* the in-engine builder | other companies' assets, and the world outside its own view |
+| a socket in the middle | proxying, dropping, delaying, terminating | **editing**. The game and admin sockets install AEAD encryption after the join handshake (`Packet::Encrypt` / `Decrypt`, `packet.cpp:272-281`), so a modified packet fails its MAC and the session dies |
+
+So the honest division is four-way rather than three-way: the **launcher** owns time and lifecycle, a
+**GameScript** observes and announces, an **AI** builds, and **savegames** carry state. A TCP proxy is a
+delayer, not a rewriter — which is one reason a launcher is the safer place to sit: it can do everything a
+proxy can do and also edit the savegame sitting on disk, where nothing is authenticated.
+
 **What the proxy may own.** The tempting reading is that a proxy could own the game state itself and
 let the engine fall away. It cannot, without losing the thing that makes any of this checkable: if the
 proxy holds a private world model, the pin, the replay and the proof of play stop applying, and you have
