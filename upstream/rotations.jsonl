@@ -50,3 +50,5 @@
 {"event":"rotation","rotation":"r000025","isotope":"studies","subject":"8fb2bbd","gates":["build","guard"],"at":"2026-11-29T04:52:14.889Z"}
 {"event":"open","isotope":"studies","note":"cargo: production cancels, decay is the signal","at":"2026-11-29T04:55:34.559Z"}
 {"event":"rotation","rotation":"r000026","isotope":"studies","subject":"03ff43c","gates":["build","guard"],"at":"2026-11-29T04:55:34.739Z"}
+{"event":"open","isotope":"studies","note":"constant speed: one clock, one optimum","at":"2026-11-29T04:59:11.870Z"}
+{"event":"rotation","rotation":"r000027","isotope":"studies","subject":"e0b3d8a","gates":["build","guard"],"at":"2026-11-29T04:59:12.049Z"}
