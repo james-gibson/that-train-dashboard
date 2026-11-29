@@ -2,3 +2,5 @@
 {"event":"rotation","rotation":"r000001","isotope":"rules","subject":"29d863e","gates":["build","guard"],"at":"2026-11-15T09:05:50.618Z"}
 {"event":"open","isotope":"rules","note":"29d863e -> 89e18ee (+RULES-09)","at":"2026-11-27T05:57:52.079Z"}
 {"event":"rotation","rotation":"r000002","isotope":"rules","subject":"89e18ee","gates":["build","guard"],"at":"2026-11-27T05:57:59.359Z"}
+{"event":"open","isotope":"studies","note":"P2 scored; P1 sheet; corpus defined","at":"2026-11-29T02:35:47.547Z"}
+{"event":"rotation","rotation":"r000003","isotope":"studies","subject":"2bb9b88","gates":["build","guard"],"at":"2026-11-29T02:35:47.717Z"}
