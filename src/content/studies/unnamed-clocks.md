@@ -576,6 +576,22 @@ That is worth adopting rather than restating, and it changes three results:
   better network earns more on identical cargo by keeping the time factor near its 255 ceiling. The whole
   design space lives between that ceiling and the floor of 1: the same tonne, the same geometry, and a factor
   of 255 between a network that works and one that crawls.
+- **And the detour has a price per tile, which makes redundancy a number.** One ageing period is `185·v` tiles
+  of route, and each period above the cargo's flat zone costs `1/255` of the maximum payment. So the marginal
+  cost of one extra tile of route is `1/(185·v·255)`:
+
+  | speed | tiles per period | payment lost per extra tile | 1,000-tile detour |
+  | --- | --- | --- | --- |
+  | 60 km/h | 16.3 | 0.024% | 24% |
+  | 100 km/h | 27.1 | 0.0145% | 14.5% |
+  | 160 km/h | 43.4 | 0.0090% | 9.0% |
+  | 320 km/h | 86.8 | 0.0045% | 4.5% |
+
+  Two consequences. A bridge is worth *more* to slow freight than to fast — redundancy is insurance against a
+  percentage loss that falls as speed rises, so a freight network wants loops where a fast passenger network
+  can live without them. And the analyser's `circuitRank` (`E − V + P`, the corrected form of the sketch's
+  `E − V + 2P`) is a **revenue** metric, not only a structural one: it counts the independent detours the
+  network can absorb without paying that table's price.
 - **A bridge is an income risk, not only a throughput risk.** A block with no alternative routes detours the
   cargo rather than stopping it, which lengthens `D_route` while `dist` stays put — so the penalty lands on the
   time factor, quietly, and shows up as a smaller payment rather than as a queue. The analyser's structural
