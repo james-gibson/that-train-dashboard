@@ -70,3 +70,5 @@
 {"event":"rotation","rotation":"r000035","isotope":"studies","subject":"9d0ad4e","gates":["build","guard"],"at":"2026-11-29T05:51:54.170Z"}
 {"event":"open","isotope":"studies","note":"on massive maps the clock is the term","at":"2026-11-29T06:14:29.677Z"}
 {"event":"rotation","rotation":"r000036","isotope":"studies","subject":"84bc7ab","gates":["build","guard"],"at":"2026-11-29T06:14:29.834Z"}
+{"event":"open","isotope":"studies","note":"the contract primitive is scriptable","at":"2026-11-29T06:22:32.998Z"}
+{"event":"rotation","rotation":"r000037","isotope":"studies","subject":"8653fe7","gates":["build","guard"],"at":"2026-11-29T06:22:33.162Z"}
