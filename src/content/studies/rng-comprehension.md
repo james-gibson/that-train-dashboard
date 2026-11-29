@@ -625,6 +625,33 @@ And the scheme instruments itself. A vehicle that is priced out of a block does 
 that does not form does not draw: `StationCargoList::Truncate` fires only when cargo is stuck. So the toll's
 success is a fall in decay draws. A congestion toll with a free, exact meter is an unusually good deal.
 
+### The toll as a premium: the engine supplies the tail, the proxy supplies the price
+
+Read the checkerboard as insurance rather than as a congestion charge and the roles separate cleanly, which
+is probably why the three tiers of contested corridors keep reappearing in it: YAPF is the driver on a shift,
+signals are the software deciding who goes, and the price is the actuary's table.
+
+The engine supplies the tail of that distribution and nothing else:
+
+- **the hazard exists**: trains collide with trains of the *same* company when their positions overlap, and
+  are excluded in depots, at different owners, and at any height difference over five pixels
+  ([`train_cmd.cpp:3290-3326`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/train_cmd.cpp#L3290-L3326)).
+  Signals normally make that impossible, so a hazard is something a company *builds* — an unsignalled
+  section, a crossing — which is exactly the "block that must not be entered";
+- **the loss is real but indirect**: the consist is destroyed, which is its capital value gone, and station
+  ratings are modified. There is no fine;
+- **it is observable at the instant**: `ScriptEventVehicleCrashed` is raised for both the AI and the game
+  script ([`train_cmd.cpp:3256-3257`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/train_cmd.cpp#L3256-L3257)),
+  so a proxy can book the claim the moment it happens;
+- **ruin is a countdown**: a company past its loan limit starts `months_of_bankruptcy`, is announced at month
+  four, and is deleted at month ten.
+
+So the premium is the one thing the engine does not have, and it is the one thing an actuary needs. Which
+means the loss distribution has to be *earned before it can be priced*: P(crash | skip) is a statistic, and
+statistics come from the forks. The insurance model is downstream of the ensemble, not parallel to it — the
+panel produces the table, the table sets the toll, the toll shapes the driving, and a crash either pays or
+banks the ruin.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
