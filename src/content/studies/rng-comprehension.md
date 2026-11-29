@@ -296,6 +296,32 @@ byte-identical, so the predicted cost of a map is `16 × (number of non-inert ch
 entity, world, search and command classes. That is the chunk boundary as arithmetic again — and on a
 4096² map with a sea in it, most chunks are the cheap kind.
 
+### A ship on open water draws nothing
+
+The sharp version of the chunk question: a large all-water map, one ship crossing it. Logically only the
+chunks the ship occupies need to know it exists — ships do not collide, road vehicles do not collide, and
+OpenTTD has no traffic blocking at all. Only trains interact physically, through signals and crashes, and
+aircraft interact through a shared airport, which is not the same as sharing a chunk.
+
+Mechanically the obstacle was never the vehicle, it was the one shared stream: omit a ship from a client's
+world and the client draws fewer values than the server, so every later draw shifts. But the per-vehicle
+draws are **gated**, and the gate is a setting. The breakdown draw returns before it touches the generator
+both when breakdowns are disabled and when the vehicle is stopped or crawling
+([`vehicle.cpp:1326-1338`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L1326-L1338)).
+Every other draw in the ship, road and aircraft tick paths is in a build, crash or delete path — the
+`random_bits` assignment and the crash direction changes, not the ordinary tick.
+
+So with `vehicle_breakdowns = none`, no station or depot in its orders, and no trains on the map, **a
+crossing ship makes zero draws**. Its existence is invisible to the stream, a client may omit it without
+drifting, and no forgery is required. That is the cheap version of a partial view — and it is free
+precisely because the vehicle cannot influence anything that draws.
+
+What turns it back on is a list, and it is short: breakdowns (one draw per vehicle per tick once enabled),
+a station or depot in the orders, a crash, a loaded vehicle at a dock, or any train. Those are the
+interacting classes, and they are where a chunk boundary stops being free. It is also the experiment that
+would settle the chunk claim properly: one ship on a 256² sea, breakdowns off, expect the draw rate to
+stay at the timer classes and not scale with the water.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
