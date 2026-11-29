@@ -30,3 +30,5 @@
 {"event":"rotation","rotation":"r000015","isotope":"studies","subject":"47a778a","gates":["build","guard"],"at":"2026-11-29T04:12:37.740Z"}
 {"event":"open","isotope":"studies","note":"inert chunks and the one-tile border","at":"2026-11-29T04:15:43.216Z"}
 {"event":"rotation","rotation":"r000016","isotope":"studies","subject":"33a4ac6","gates":["build","guard"],"at":"2026-11-29T04:15:43.389Z"}
+{"event":"open","isotope":"studies","note":"pathfinding is per-peer; fogged clients cost a simulation","at":"2026-11-29T04:21:02.940Z"}
+{"event":"rotation","rotation":"r000017","isotope":"studies","subject":"3a6ecdf","gates":["build","guard"],"at":"2026-11-29T04:21:03.108Z"}
