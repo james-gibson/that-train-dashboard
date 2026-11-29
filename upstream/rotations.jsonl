@@ -80,3 +80,5 @@
 {"event":"rotation","rotation":"r000040","isotope":"studies","subject":"1abd479","gates":["build","guard"],"at":"2026-11-29T06:45:46.054Z"}
 {"event":"open","isotope":"studies","note":"a graph is maintained, not scanned","at":"2026-11-29T06:57:05.419Z"}
 {"event":"rotation","rotation":"r000041","isotope":"studies","subject":"e8dd236","gates":["build","guard"],"at":"2026-11-29T06:57:05.573Z"}
+{"event":"open","isotope":"studies","note":"adopt the analyser's notation","at":"2026-11-29T07:01:12.994Z"}
+{"event":"rotation","rotation":"r000042","isotope":"studies","subject":"9cfe8b5","gates":["build","guard"],"at":"2026-11-29T07:01:13.154Z"}
