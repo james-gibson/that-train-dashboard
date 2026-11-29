@@ -36,3 +36,5 @@
 {"event":"rotation","rotation":"r000018","isotope":"studies","subject":"bd0e1e5","gates":["build","guard"],"at":"2026-11-29T04:25:33.844Z"}
 {"event":"open","isotope":"studies","note":"draw-free pathfinding; water regions are the engine's chunk","at":"2026-11-29T04:29:43.652Z"}
 {"event":"rotation","rotation":"r000019","isotope":"studies","subject":"cbfab15","gates":["build","guard"],"at":"2026-11-29T04:29:43.869Z"}
+{"event":"open","isotope":"studies","note":"three clocks, and the rate settings belong in the manifest","at":"2026-11-29T04:33:43.059Z"}
+{"event":"rotation","rotation":"r000020","isotope":"studies","subject":"e1dc1c0","gates":["build","guard"],"at":"2026-11-29T04:33:43.218Z"}
