@@ -182,6 +182,43 @@ This is also the promise Citybound made and did not keep — the city legible "a
 plans you can preview — and the version here is smaller and better: not a future you can walk around, but a
 future you can *score*.
 
+## The golden line: seed-42, real axis, zero drift
+
+The oracle is not shown to anyone, and the lab already has the coordinate for saying so. In 42i space an
+agent starts at `seed-42` — real 42, imaginary 0, rung 0 — and the question the protocol asks is how far it
+has drifted from that ground truth. Applied to a world instead of an agent, that is exactly the shape this
+study needs:
+
+- **real 42, imaginary 0** is the golden world: one seed, generated once, a null timeline with no commands.
+  Nothing has happened in it and nothing will, and that is the point — it is the reference against which
+  "something happened" is measured.
+- **real 42, imaginary δ** is a played world: the same seed identity with additional seed material folded
+  in, so the player's future is not the golden one. δ is the wobble, and it lives on the imaginary axis
+  because the real part still names the same world.
+
+The blinding rule falls out of the coordinate rather than being imposed on it: **the seed is public and the
+timeline is not.** Publishing `seed-42` is publishing a coordinate, which is how the lab publishes
+references. Publishing the savegames at that coordinate would be publishing the answer, and the answer is
+what gets scored.
+
+Scoring is a two-by-two, and every cell is a fork of one save:
+
+| | golden plan (none) | the player's plan |
+| --- | --- | --- |
+| **seed-42** | the null timeline | plan effect |
+| **seed-42 + δ** | seed effect | the run that happened |
+
+Reading it: the top-right cell is "what the player's decisions did, with the world held still"; the
+bottom-left is "what the wobble did, with no decisions"; the bottom-right is the run itself. The top-left is
+the nothing case, and it is the one that makes "something happened" a measurable statement rather than a
+feeling.
+
+Two cautions. One golden world is a sample of one, so a study compares within one seed and reports across
+several — the same rule as replications, moved up a level. And the wobble should be staged, not sprinkled:
+identical history up to a tick, then additional seed material, so that δ is attributable. That is the
+`reseed` command, which is Railhead's patch, which is the one thing the whole protocol still needs from an
+engine.
+
 ## What it measures
 
 The contested-corridors study names its digest as the open design decision — "whoever writes the brief
