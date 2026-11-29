@@ -145,10 +145,32 @@ on its face.
 
 Then keep running the world. When the authoritative timeline reaches that same T+40, the file is already on
 disk and the comparison costs nothing: the divergence between the projection and the event is the price of
-having asked early. Do it with one fast client and you have an anecdote. Do it with a hundred, from the same
-world and different information sets, and the spread of projections against the one outcome is a *measurement
-of the plan's risk* — which is exactly the number a dated pre-plan in contested corridors needs and cannot
-currently produce.
+having asked early.
+
+**And the asking is cheaper than it looks, because the trace and the timeline are different instruments.**
+The census needs a client attached, because the logging gate needs one. A timeline does not: a server alone
+at unlimited speed will run a thousand game years — 27 million ticks — in minutes at Railhead's pace, and
+write one ten-kilobyte save per year, which is ten megabytes for the millennium. So the expensive part of
+this study (the draws) and the cheap part (the future) are bought separately, and only the first needs the
+harness.
+
+What is left to pay for is the **fork**: an expert whose plan diverges at T needs the save at T, which the
+pre-render already produced, and one run of the horizon. That is minutes, not hours, and it is the same
+purchase as any arm of contested corridors.
+
+**The ensemble should be a panel, not a sample.** Not a hundred random draws from one plan, but a set of
+experts — scripted fleets, models, triage policies — each proposing a different route or plan and each
+rendered once. That is a better object in three ways: the spread then measures *disagreement between plans*
+rather than noise in one; each render carries a reason, because a plan is an argument; and scoring becomes
+per-expert and cumulative, so a panel can be ranked over many cursors instead of one.
+
+It also gives the whole programme its shape. This study is the rows — one history, many readers. The
+experts are the columns — one moment, many proposed futures. What actually happened is the one diagonal that
+gets to score every cell, and it arrives for free because the timeline keeps running.
+
+The counter-case is the one that matters: experts drawn from the same model share its blind spots, so a
+narrow spread is not confidence, it is correlation. The realised diagonal is the only correctness signal in
+the grid, and it is a sample of one.
 
 The danger is the obvious one, and it is the failure P1 exists to punish: a render is seductive because it
 looks like a simulation. It carries the same shape, the same provenance fields, the same savegame — and it
