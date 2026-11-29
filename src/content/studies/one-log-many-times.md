@@ -33,7 +33,7 @@ reproduced. The players are models, which is what Railhead's harness exists to r
 command log, which is the part both programmes treat as an afterthought and which this study makes the
 independent variable.
 
-## The mechanism: a client is (world, log, cursor)
+## The mechanism: a client is (world, log, window)
 
 A native client in this engine is a command bus and a re-simulation. The server owns the map, the commands
 and the tick; the joining client accepts whatever savegame it is given and executes every command at the
@@ -47,14 +47,22 @@ That is enough to build several times out of one history:
 - **one** sealed start state — Railhead's task save, about 10 KB at 64²;
 - **one** append-only command log — Railhead's `ActionLog`, one record per call with method, arguments,
   tick and result, plus a world checksum on every wait;
-- **N** clients, each served a *cursor*: a start frame and a log slice.
+- **N** clients, each served a *window*: a start frame and a log slice.
 
-The cursor is the experiment. The whole log is the player who was there from the beginning; a truncated
+The window is the experiment. The whole log is the player who was there from the beginning; a truncated
 log is a player who arrives at a moment with no history; a summarised log is a player who arrives with a
 brief. The world is identical in all three, which is exactly the property the prior art argues for:
 Citybound frames the same idea as inspecting a city "across many scales of time and space", with plans as
 the object you undo, redo and combine — and with only the differences communicated. Here the plan is a log
-and the scales are cursors.
+and the scales are windows in local-time's sense.
+
+**What the proxy may own.** The tempting reading is that a proxy could own the game state itself and
+let the engine fall away. It cannot, without losing the thing that makes any of this checkable: if the
+proxy holds a private world model, the pin, the replay and the proof of play stop applying, and you have
+rebuilt OpenTTD with less verification. The division that survives is: **the proxy owns plans and time;
+the engine owns state.** A proxy is then a scheduler of `(state, log, window)` triples — it decides which
+world is expanded, from which moment, with which information — and every world it hands out is one the
+engine can re-derive and a reader can replay.
 
 ## The arms
 
@@ -92,9 +100,32 @@ fixed as the world. And the log is not the world: a client served a truncated lo
 so "no history" is only true of the plan — the map remembers, and that asymmetry is worth stating in
 whatever the study publishes.
 
-The residue: a cursor measures what a player knew, not what it understood. Two arms that received the same
+The residue: a window measures what a player knew, not what it understood. Two arms that received the same
 digest and acted differently differ by the player; two arms that received different digests and acted the
 same differ by nothing the study can see.
+
+## Where this sits in local-time
+
+Nothing here invents a time model, and it should not: `local-time` already addresses exactly this shape, and
+the vocabulary below is its, not this page's. The mapping, so a reader can follow one set of words:
+
+| here | local-time |
+| --- | --- |
+| the sealed start state | the epoch's zero-point, `zero-status: established`, because the state is exact |
+| an arm's T | a **keyframe** in that epoch |
+| "fresh", "full", "briefed", "future" | one **window** each, over the same epoch (`windows.strategy: countdown_based` or `phase_based`) |
+| the command log | the timeline's content, not its addressing |
+| a reseeded fork that diverges | a **false start** — local-time's own term for an aborted attempt at the same moment, a retry of T=0 |
+| the gap between two timelines' units | the 42i lift: tension on the imaginary axis, a `branch` verdict rather than a distance |
+
+Two consequences worth stating rather than discovering later. **Arm D is a temporal paradox** in Rule 7's
+sense — an observer shown an event before its cause — so it is flagged in its manifest, not quietly run.
+And a **false start** is the honest name for a diverged fork: it is not a failed arm, it is a second
+attempt at the same zero.
+
+Enrolment is a separate step and not this page's job: a universe id (`simulation:…`), the frontmatter
+contract, and a keyframe at every segment bound, which is the one thing local-time's importer refuses to
+guess. Until then this study states its times in game ticks and says which pin they belong to.
 
 ## Provenance and status
 
