@@ -60,3 +60,5 @@
 {"event":"rotation","rotation":"r000030","isotope":"studies","subject":"a0a5a8a","gates":["build","guard"],"at":"2026-11-29T05:10:02.810Z"}
 {"event":"open","isotope":"studies","note":"the checkerboard is a protocol; the engine enforces space","at":"2026-11-29T05:15:04.078Z"}
 {"event":"rotation","rotation":"r000031","isotope":"studies","subject":"3256b04","gates":["build","guard"],"at":"2026-11-29T05:15:04.251Z"}
+{"event":"open","isotope":"studies","note":"the toll as a premium","at":"2026-11-29T05:19:36.794Z"}
+{"event":"rotation","rotation":"r000032","isotope":"studies","subject":"fe19f1a","gates":["build","guard"],"at":"2026-11-29T05:19:36.960Z"}
