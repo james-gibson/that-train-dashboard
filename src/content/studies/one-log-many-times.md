@@ -124,11 +124,41 @@ All four start from one world at one tick, so the only difference between them i
 - **A — fresh.** The map and no history. Decides from T.
 - **B — full.** Played from tick 0. Decides from T.
 - **C — briefed.** The map and a typed digest of the log up to T. Decides from T.
-- **D — future.** The map and the log *past* T. Not a simulation but a counterfactual: it prices how much
-  of the outcome is hindsight rather than skill, and it is only possible because the log is a file.
+- **D — future.** The map and the log *past* T: the whole timeline already written. It is not a
+  simulation of the world but a **projection** — one sample of what T+40 years looks like from where we
+  stand, possible only because the log is a file. It is the arm this study does not have to trust, because
+  the authoritative timeline will arrive and score it.
 
 Recorded per arm: the first month of decisions after T, revenue and capital at T+12 months, and how far
 each arm's command stream overlaps another's.
+
+## The projection is scoreable, which is the whole trick
+
+Arm D is worth its own paragraph, because it looks like the least rigorous arm and is, in fact, the only
+one with a free oracle.
+
+A fast client is not a forecast. It is an **artist's rendering of the proposal**: one sample from the
+distribution of futures that share this world and this plan, computed early. The right thing to do with a
+render is not to believe it, and not to ignore it — it is to **file it**. A savegame at T+40 years is about
+ten kilobytes. Keep it, with the tick it was computed at, the seed, and the arm, and label it a projection
+on its face.
+
+Then keep running the world. When the authoritative timeline reaches that same T+40, the file is already on
+disk and the comparison costs nothing: the divergence between the projection and the event is the price of
+having asked early. Do it with one fast client and you have an anecdote. Do it with a hundred, from the same
+world and different information sets, and the spread of projections against the one outcome is a *measurement
+of the plan's risk* — which is exactly the number a dated pre-plan in contested corridors needs and cannot
+currently produce.
+
+The danger is the obvious one, and it is the failure P1 exists to punish: a render is seductive because it
+looks like a simulation. It carries the same shape, the same provenance fields, the same savegame — and it
+has not happened. So the projection's manifest has to say so in the same field it would otherwise use for a
+result: `status: projection, not observed`, and the study publishes it only next to the timeline that
+falsified it.
+
+This is also the promise Citybound made and did not keep — the city legible "across many scales of time",
+plans you can preview — and the version here is smaller and better: not a future you can walk around, but a
+future you can *score*.
 
 ## What it measures
 
