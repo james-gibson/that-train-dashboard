@@ -197,6 +197,47 @@ Which settles where a regional economy has to live. The engine moves the cargo; 
 makes the price surface the third thing the proxy owns, after plans and the clock — and it reframes
 "politics" as an intervention on prices rather than on ratings: a subsidy you can buy, a tariff you can set,
 a corridor you can make expensive. None of that is a patch to OpenTTD. All of it is a ledger beside it.
+## The contract primitive is already there, and it is scriptable
+
+Last round's summary was too harsh. The engine does have a route contract, and it is not only a lottery:
+
+```cpp
+struct Subsidy {
+    CargoType cargo_type;   // which cargo
+    Source src, dst;        // which pair of participants
+    CompanyID awarded;      // who holds it
+    uint16_t remaining;     // months left
+};
+```
+
+That is a **cargo plus a source plus a destination plus a holder plus a duration** — a forward contract in
+everything but the name. And `GSSubsidy::Create(cargo, from_type, from_id, to_type, to_id)` is marked `@api -ai`,
+so a **GameScript can mint one at will** for any cargo and any pair of participants
+([`script_subsidy.hpp:67`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_subsidy.hpp#L67)).
+The monthly `RandomRange(16)` is the *default* generator, not the only one.
+
+What it still cannot express is what makes a market a market, and the list is short and explicit:
+
+| a contract needs | the engine has |
+| --- | --- |
+| cargo, source, destination | yes, exactly |
+| holder | yes, the first company to satisfy it |
+| duration | yes, in months |
+| **quantity** | no — a subsidy is a rate, not a volume |
+| **price** | no — the multiplier is one of four global values (1.5×, 2×, 3×, 4×) |
+| **deadline per delivery** | no — only an expiry date for the whole contract |
+| **penalty for failure** | no — expiring costs nothing |
+| **acceptance** | no — it is offered, not negotiated |
+
+So the "spot contract for containers" — a volume of a cargo, delivered to a named place, by a named time, at a
+price, with a penalty — is **four fields away from what a GameScript can already create**. A harness puts the
+quantity, price and deadline in its own ledger, mints the route with `GSSubsidy::Create`, reads the delivery by
+sampling station and vehicle cargo (there is no delivery event), and settles the difference itself.
+
+Which is the cleanest statement of the division yet: **the engine renders the route, the script states the
+terms, the ledger prices them.** The politics stops being a metaphor at the moment a GameScript can mint a
+contract against a corridor that does not exist yet.
+
 ## A single clock is a well-balanced system, and not a game
 
 The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
