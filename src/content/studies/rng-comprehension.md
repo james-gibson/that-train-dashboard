@@ -266,6 +266,36 @@ answer than yes or no: **predict per class**. A chunked map is then the easy cas
 smallest map, the tile class adds linearly with area, so a 256² map is sixteen 64² units and 256 tile draws
 a tick. That is the chunk boundary this study can defend, and it is division rather than measurement.
 
+### Inert chunks, and the one-tile border
+
+A bigger map is mostly water, and water is tempting as the free case: a 64² chunk of open sea that nothing
+touches. It is free, but not because it is water — because of two accidents that have to be checked.
+
+`TileLoop_Water` does almost nothing
+([`water_cmd.cpp:1328`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/water_cmd.cpp#L1328)): if
+the tile is water it calls `AmbientSoundEffect`, and if the tile is marked **non-flooding** it returns. A
+water tile that still has something to flood walks its four diagonals and floods it; when nothing is left
+to flood it marks itself non-flooding and goes quiet for good. The rest of the tick path — drying up, the
+construction calls — draws nothing; every `Random()` in that file is in river and canal building.
+
+So the chunk draws nothing **provided the ambient sound bit is clear**, and it draws sixteen times a tick
+if it is set, exactly like grass, because the callback's assert admits water as a first-class tile
+(`newgrf_generic.cpp:241`). That inverts the intuition twice: water is inert only while P2.3 remains
+blocked, and the one probe that would make the tile class *measurable* would also make every chunk
+non-inert.
+
+**And inertness is not a property of a chunk.** Flooding walks diagonally, so land one tile outside can
+make a water tile active; a station's catchment reaches across the line; a ship crossing the edge draws
+breakdowns from its own tick. The unit that can be called inert is **a chunk plus its one-tile border**, and
+the border has to be water or nothing for the claim to hold.
+
+**What that buys, and what it does not.** The engine still *visits* every tile on the LFSR schedule — there
+is no switch to skip a region — so an inert chunk saves no simulation in the running server. What it saves
+is the count: if a chunk's tiles never draw, omitting them from a re-derivation leaves the draw stream
+byte-identical, so the predicted cost of a map is `16 × (number of non-inert chunks)` per tick plus the
+entity, world, search and command classes. That is the chunk boundary as arithmetic again — and on a
+4096² map with a sea in it, most chunks are the cheap kind.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
