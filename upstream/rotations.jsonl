@@ -48,3 +48,5 @@
 {"event":"rotation","rotation":"r000024","isotope":"studies","subject":"7d0cb65","gates":["build","guard"],"at":"2026-11-29T04:49:23.413Z"}
 {"event":"open","isotope":"studies","note":"water plus water: a derivable draw stream","at":"2026-11-29T04:52:14.722Z"}
 {"event":"rotation","rotation":"r000025","isotope":"studies","subject":"8fb2bbd","gates":["build","guard"],"at":"2026-11-29T04:52:14.889Z"}
+{"event":"open","isotope":"studies","note":"cargo: production cancels, decay is the signal","at":"2026-11-29T04:55:34.559Z"}
+{"event":"rotation","rotation":"r000026","isotope":"studies","subject":"03ff43c","gates":["build","guard"],"at":"2026-11-29T04:55:34.739Z"}
