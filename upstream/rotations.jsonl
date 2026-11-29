@@ -6,3 +6,5 @@
 {"event":"rotation","rotation":"r000003","isotope":"studies","subject":"2bb9b88","gates":["build","guard"],"at":"2026-11-29T02:35:47.717Z"}
 {"event":"open","isotope":"studies","note":"P2 with two towns: the count is two quantities","at":"2026-11-29T02:59:47.627Z"}
 {"event":"rotation","rotation":"r000004","isotope":"studies","subject":"0e7cd26","gates":["build","guard"],"at":"2026-11-29T02:59:47.805Z"}
+{"event":"open","isotope":"studies","note":"script and admin routes to _random","at":"2026-11-29T03:08:21.474Z"}
+{"event":"rotation","rotation":"r000005","isotope":"studies","subject":"67e33c7","gates":["build","guard"],"at":"2026-11-29T03:08:21.706Z"}
