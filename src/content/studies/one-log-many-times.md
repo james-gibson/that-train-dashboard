@@ -1,0 +1,109 @@
+---
+title: One log, many times
+description: Hold the world and the command log fixed and vary only what a player is allowed to know — the measurement contested corridors is missing. Stage: design.
+order: 6
+updated: 2026-11-29
+stage: design
+---
+
+# One log, many times
+
+**Question.** With the world, the rules and the command log held fixed, how much of the outcome is the
+player — and how much is what the player was allowed to know?
+
+## The position between two programmes
+
+Two programmes sit either side of this one, and neither is a position.
+
+**The emergent one.** Microcontrôland runs 120 small neural networks across seven boards for months and
+lets elections, revolts and a lexicon fall out of their decisions. Its facts are emergent and its
+observation is disciplined — preregistered before analysis, archived with checksums. Its limits are
+structural: one country, unpublished firmware, and no replication, which its own programme says out loud
+("the 120 citizens of one country are not 120 independent experiments").
+
+**The coded one.** OpenTTD as this team has been running it: rules you can read, a pinned engine, exact
+replay, a thousand worlds for the price of a thousand seeds. Its limits are the mirror image — there is no
+learner in it, and its politics is a timer. The census found the subsidy generator drawing once a month
+whatever the world contains, and `CompanyCheckBankrupt` turns a change of power into a ten-month countdown
+that announces itself at month four.
+
+The middle is not a compromise between them; it is the one design neither can build. **Coded rules, learned
+players, multiplicative time.** The rules stay OpenTTD's — they are the part that can be read and
+reproduced. The players are models, which is what Railhead's harness exists to run. And the time is a
+command log, which is the part both programmes treat as an afterthought and which this study makes the
+independent variable.
+
+## The mechanism: a client is (world, log, cursor)
+
+A native client in this engine is a command bus and a re-simulation. The server owns the map, the commands
+and the tick; the joining client accepts whatever savegame it is given and executes every command at the
+frame the server names, for whatever company it names
+([what a native client will accept](/studies/rng-comprehension/#what-a-native-client-will-accept)). So a
+client's whole experience is three things: the world it was handed, the slice of the log it was served,
+and the frame it starts at.
+
+That is enough to build several times out of one history:
+
+- **one** sealed start state — Railhead's task save, about 10 KB at 64²;
+- **one** append-only command log — Railhead's `ActionLog`, one record per call with method, arguments,
+  tick and result, plus a world checksum on every wait;
+- **N** clients, each served a *cursor*: a start frame and a log slice.
+
+The cursor is the experiment. The whole log is the player who was there from the beginning; a truncated
+log is a player who arrives at a moment with no history; a summarised log is a player who arrives with a
+brief. The world is identical in all three, which is exactly the property the prior art argues for:
+Citybound frames the same idea as inspecting a city "across many scales of time and space", with plans as
+the object you undo, redo and combine — and with only the differences communicated. Here the plan is a log
+and the scales are cursors.
+
+## The arms
+
+All four start from one world at one tick, so the only difference between them is the information set.
+
+- **A — fresh.** The map and no history. Decides from T.
+- **B — full.** Played from tick 0. Decides from T.
+- **C — briefed.** The map and a typed digest of the log up to T. Decides from T.
+- **D — future.** The map and the log *past* T. Not a simulation but a counterfactual: it prices how much
+  of the outcome is hindsight rather than skill, and it is only possible because the log is a file.
+
+Recorded per arm: the first month of decisions after T, revenue and capital at T+12 months, and how far
+each arm's command stream overlaps another's.
+
+## What it measures
+
+The contested-corridors study names its digest as the open design decision — "whoever writes the brief
+decides what it can see" — and stops there. This study is that sentence turned into an experiment. A
+digest *is* an information set, so hold the world fixed and the digest becomes the only variable.
+
+The verdict, fixed before any run:
+
+- if C's decisions are indistinguishable from A's, the digest is decoration and the corridor study should
+  say so;
+- if C matches B, the digest carries the history and the frontier tier never needed to have played;
+- if C sits between, the gap prices what a summary is worth — the number the corridor study is missing.
+
+## The counter-case
+
+Every arm can run and the study still fail. The world may be so legible that the information set does not
+matter — the best move at T readable from the map alone — and all four arms converge; that is a finding,
+and it kills the digest idea for the price of one harness. The arms may differ for the wrong reason: a
+model's decisions can turn on its prompt rather than on its knowledge, so the prompt has to be held as
+fixed as the world. And the log is not the world: a client served a truncated log still has the full map,
+so "no history" is only true of the plan — the map remembers, and that asymmetry is worth stating in
+whatever the study publishes.
+
+The residue: a cursor measures what a player knew, not what it understood. Two arms that received the same
+digest and acted differently differ by the player; two arms that received different digests and acted the
+same differ by nothing the study can see.
+
+## Provenance and status
+
+- Railhead `6158e15` supplies the sealed start state, the action log, replay and `gamespeed`. Its engine is
+  OpenTTD **15.3** plus three patches, not the 16.0 the RNG study pins — so a run here is a 15.3 run and
+  the register has to say so.
+- Nothing is run. Two arms of contested corridors are already blocked on a population of companies with
+  policies and on a driver that makes them act; this study adds one more piece, a tool that serves a
+  truncated log to a client, and nothing else.
+- Prior art: [Citybound](https://aeplay.org/citybound) for plans as the inspectable object and for
+  communicating only differences; [Microcontrôland](https://branbriere.github.io/microcontroland/) for
+  preregistration and for the rule that separates a coded property from an emergent one.
