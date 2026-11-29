@@ -386,6 +386,42 @@ seed: day length, cargo aging, breakdowns, and the engine's tick constant. Our a
 map, and put `subsidy_duration` and `disasters` back to stock by hand — which is the right instinct and not
 yet a rule.
 
+### The fourth clock: the fleet
+
+The three-clock list above was incomplete, and the missing one is the least like a setting. **Which
+vehicles exist in year Y** is a function of the NewGRF set and the calendar together: every engine carries
+an `intro_date` and three reliability phases counted in months
+([`engine_base.h:48-56`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/engine_base.h#L48-L56)),
+and even the horizon at which ageing stops is *derived* — `_year_engine_aging_stops` is the maximum of 2050
+and every loaded engine's `base_intro + lifelength / 2`, across the current climate
+([`engine.cpp:731-748`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/engine.cpp#L731-L748)). Add a
+GRF with a late enough engine and the ageing horizon moves; change the climate and it moves again.
+
+So the fleet schedule is a fourth clock, it is measured in calendar months, and it is not a setting — it is
+an emergent property of the GRF set. Which is why the manifest needs the NewGRF list as well: the load gate
+already refuses a mismatched set (`STR_NETWORK_ERROR_CLIENT_NEWGRF_MISMATCH`), so the set *is* part of the
+world's identity, and a run's "available transport in 1960" cannot be reconstructed from the engine version
+alone.
+
+### Three numbers, one of them repeated
+
+The cleanest statement of the lament: a vehicle occupies three quantities at once — the game date, its
+position, and the sprite on screen — and in this engine the second and third are **the same number**. There
+is no interpolation in the renderer: the only uses of the word in the source are the terrain generator and
+the framerate display, and the viewport draws at `v->x_pos, v->y_pos`, the integers the physics wrote.
+
+So the decoupling is half done. The date is already separable from motion, through
+`minutes_per_calendar_year`; motion and rendering are not separable at all. "Slow motion" for the calendar
+exists and is a setting; "slow motion" for vehicles would mean drawing between ticks, which the viewport
+does not do — and that is the cheapest possible place to start, because rendering never touches the
+generator.
+
+Which is where owning the sync pays off. A native server paces every client from one frame counter, so all
+peers advance together; a terminating proxy sends `_frame_counter_server` and `_frame_counter_max` per
+connection, so one client can be run fast and another slow — at the same price as fogging, because the seed
+it must send is the one matching *that* client's world, and knowing it means simulating that world. Superspeed
+and slow motion are purchasable, and the purchase is a simulator per view.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
