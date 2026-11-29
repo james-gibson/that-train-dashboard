@@ -238,6 +238,38 @@ Which is the cleanest statement of the division yet: **the engine renders the ro
 terms, the ledger prices them.** The politics stops being a metaphor at the moment a GameScript can mint a
 contract against a corridor that does not exist yet.
 
+## The engine pays as it goes, and settles once
+
+The observation is exact, and it is better than "a delivery is terminal": the engine **defers** every leg's
+payment to the terminal hop. `MoveToAction::Transfer` calls `payment->PayTransfer(...)` and the returned share
+is added to the packet with `AddFeederShare`
+([`cargopacket.cpp:530-536`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/cargopacket.cpp#L530-L536)),
+and the field's own comment says what it is: "value of feeder pickup **to be paid for on delivery** of cargo"
+([`cargopacket.h:45`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/cargopacket.h#L45)).
+
+So a multi-leg journey has **one settlement event at the end**, and the packet carries the debt to that event.
+Which means the sentence is literally the engine's accounting model: a leg is not paid when it is run, it is
+paid when the cargo is delivered, and the contract — the chain of legs plus the final destination — is the rest
+of the transit.
+
+Three numbers travel with the packet and are all that a settlement needs:
+
+- `count` — how much,
+- `periods_in_transit` — how old, accumulated across every leg and every vehicle (the ageing period rule),
+- `feeder_share` — what the earlier legs are owed, accumulated and paid at the end.
+
+That is a settlement triple, and it is complete for a per-leg contract: the final delivery pays
+`full price − feeder_share`, and the shares are distributed from it. The engine already does the hard part.
+
+**The audit is the gap, not the accounting.** None of the three is exposed to a script: there is still no
+delivery event, `GSCargo`/`GSStation` expose counts and ratings rather than ages and shares, and a proxy sees
+company income only as a monthly figure. So the ledger can *price* a contract it minted and the engine will
+*settle* it correctly — but the ledger cannot independently verify the settlement without sampling, and its
+sample has a tick of ambiguity on which hop a delivery belonged to.
+
+Which puts the whole design in one line: **the engine settles, the script states, the ledger audits.** The
+first is free, the second is four fields, and the third is a sampler.
+
 ## A single clock is a well-balanced system, and not a game
 
 The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
