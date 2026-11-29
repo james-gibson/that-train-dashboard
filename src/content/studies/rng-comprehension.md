@@ -422,6 +422,43 @@ connection, so one client can be run fast and another slow — at the same price
 it must send is the one matching *that* client's world, and knowing it means simulating that world. Superspeed
 and slow motion are purchasable, and the purchase is a simulator per view.
 
+### Water plus water, for N years
+
+Stack water chunks and, with two conditions held, the count stops depending on anything but the calendar.
+This is the case where the study can predict a world instead of measuring one.
+
+On an all-water map with no vehicles, no stations, no industries, the ambient bit clear, breakdowns off, and
+one **islanded** admin town — a town whose first growth attempt has nowhere to build — the draws per game
+year are:
+
+| class | draws per game year | at 64² | at 256² | at 4096² |
+| --- | --- | --- | --- | --- |
+| subsidy, per month | 12 | 12 | 12 | 12 |
+| town growth check, per town per month | 12 | 12 | 12 | 12 |
+| industry daily, from the map-size counter | `365 · 2^(logX+logY) / (31 · 65536)` | 0.7 | 12 | ≈3,000 |
+| tile loop | 0, or `2^(logX+logY−8)` per tick with the ambient bit | — | — | — |
+| house cargo | constant per tick once the town cannot grow | measure once | | |
+
+Two things fall out that are worth more than the table.
+
+**Water is free; area is not.** Adding water chunks adds no draws at all in the first two classes and none
+in the tile class. But the industry daily counter is initialised as `(1 << map_size) / 31` — it is an
+*area* clock, not a content one (`economy.cpp`, `StartupIndustryDailyChanges`), so the same empty sea draws
+about eight times a day at 4096² and essentially never at 64², with no industry anywhere on the map. A
+bigger world is not a bigger version of the same experiment; it is a different rate.
+
+**The only leak is town growth, and it can be plugged geometrically.** The growth check fires in one month
+in twelve regardless, so the *draw* is safe; the risk is the outcome, because a grown town adds houses and
+houses draw cargo every tick. Put the admin town where it cannot build — a one-tile island in the sea — and
+growth attempts fail while the monthly draw continues, so the count stays closed-form and the world stays
+static. The scaffolding is then not merely declared, it is *inert*, which is the difference between a
+subtraction and a guarantee.
+
+Which makes the golden line richer than "we kept the saves". With these settings the draw stream for N years
+is **derivable** from the map size and the calendar before anything runs, and the run is then a check rather
+than a discovery. A prediction with a free falsification is the strongest object this study has produced —
+and it is P1's discipline applied to a whole world instead of a probe.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
