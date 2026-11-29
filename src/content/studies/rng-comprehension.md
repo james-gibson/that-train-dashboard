@@ -599,6 +599,32 @@ makes the price surface the third thing the proxy owns, after plans and the cloc
 "politics" as an intervention on prices rather than on ratings: a subsidy you can buy, a tariff you can set,
 a corridor you can make expensive. None of that is a patch to OpenTTD. All of it is a ledger beside it.
 
+### The checkerboard is a protocol, and the engine enforces only space
+
+Alternate the cells, alternate the slots, and every vehicle knows from the tick alone whether it is allowed
+in a square: `tick mod 2` gives the colour, so the rule needs no coordinator, only a shared clock. That is
+the one thing the shared tick is genuinely good for, and it is worth stating because everything else in this
+study treats the shared clock as a liability.
+
+The engine will not enforce it, in either half. **Space it can do**: rail signals of every kind, and one-way
+road tiles through `DisallowedRoadDirections`
+([`road_type.h:85`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/road_type.h#L85)). **Time it can
+express**: `Order::wait_time` is literally "how long in ticks to wait at the destination"
+([`order_base.h:53`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/order_base.h#L53)), and
+`Commands::SetTimetableStart` anchors a schedule to a tick. So a cooperating vehicle can be *told* to hold
+through its forbidden interval.
+
+What it cannot do is price. YAPF's cost function is geometric — slopes, curves, signals, track types — and
+contains no money term anywhere; the pathfinder is as price-blind as it is draw-free. So a toll cannot steer
+a native path. The checkerboard is therefore enforced **economically**: the proxy prices the wrong-colour
+square in the wrong slot, and the agent's score does the avoiding. Which means the price surface has to be
+visible to the agent before it decides, and the toll map becomes part of the brief — the same digest that
+`one-log-many-times` is built around.
+
+And the scheme instruments itself. A vehicle that is priced out of a block does not queue in it, and a queue
+that does not form does not draw: `StationCargoList::Truncate` fires only when cargo is stuck. So the toll's
+success is a fall in decay draws. A congestion toll with a free, exact meter is an unusually good deal.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
