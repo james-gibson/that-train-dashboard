@@ -324,6 +324,33 @@ The third is the one this study already needs for P4, for the corpus and for the
 be built once and reused: a savegame is a per-tile structure with no sampling in it. A script scanner is the
 right tool for *live* questions, and a save reader is the right tool for *exact* ones.
 
+### A graph is maintained, not scanned
+
+The savegame route has an obvious ceiling and it is worth stating: a 4096² map is 16.7 million tiles, so a full
+parse is tens of megabytes and seconds of work — fine at 64², wrong as a per-query path. Scanning is the
+**bootstrap**, not the loop.
+
+The engine already has the pattern for the loop, and it uses it on the same problem. Water regions are a derived
+graph over the whole map: each region is computed lazily when a path needs it, and `InvalidateWaterRegion(tile)`
+marks it dirty whenever a tile changes — landscaping, water works, an object built — including the adjacent
+region when the change is on an edge
+([`water_regions.cpp:317-340`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/pathfinder/water_regions.cpp#L317-L340)).
+So the cost is O(1) per changed tile and O(region) to rebuild, never O(map).
+
+A rail block graph wants exactly that shape, with its two halves separated because they change at different
+rates:
+
+| part | changes when | cost |
+| --- | --- | --- |
+| **structure** — blocks, nodes, edges | a *command* touches track, a signal, a station or a depot | O(blocks touched), invalidated from the command log |
+| **occupancy** — which train is in which block | every tick | O(trains), which is the vehicle count, not the tile count |
+| **bootstrap** | once, or to audit | O(tiles) — the one place a full scan belongs |
+
+Which is the answer to the scaling objection and to E1 at the same time: the graph is cheap *because* it is
+maintained as a delta. The command log is the invalidation feed — a build or remove names its tile — and the
+vehicle list is the occupancy feed. Neither is a map scan, and the savegame's job shrinks to the bootstrap,
+plus the occasional checksum that proves the maintained graph still matches the map.
+
 ## A single clock is a well-balanced system, and not a game
 
 The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
