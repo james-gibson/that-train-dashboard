@@ -322,6 +322,37 @@ interacting classes, and they are where a chunk boundary stops being free. It is
 would settle the chunk claim properly: one ship on a 256² sea, breakdowns off, expect the draw rate to
 stay at the timer classes and not scale with the water.
 
+### Pathfinding is draw-free, and ships already chunk
+
+Two facts make the chunk argument cheaper than it looks, and one of them corrects a natural reading of how
+orders work.
+
+**No pathfinder touches the generator.** `grep -r "Random\|Chance16" src/pathfinder/` at the pin returns
+nothing. YAPF is deterministic and draw-free, so a path may be recomputed, cached, skipped or done
+somewhere else entirely without moving the stream by one step. That is the strongest kind of freedom the
+census can have: everything the count depends on is in the world state, and nothing in the search.
+
+**Ships already have a chunk graph.** A ship path is found in two levels: a high-level path over **water
+regions** — 16×16-tile squares, subdivided into interconnected patches — followed by YAPF restricted to
+that corridor
+([`yapf_ship.cpp:214`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/pathfinder/yapf/yapf_ship.cpp#L214),
+`RestrictSearch` at `:235`; region edge length 16 in `water_regions.h`). So a long sea crossing is not a
+tile-by-tile A* at all: it is a corridor of patches with a lookahead, and the per-tile work is a handful of
+`Trackdir` choices inside it.
+
+Which means the engine's own locality unit for water is **16²-with-patches**, not 64². A chunk design that
+aggregates to 64² blocks throws away the patch labels the pathfinder already maintains — a 64² block is
+4×4 regions, and it is the regions that are connected. If the study wants a chunk boundary it can defend,
+this is the one to adopt rather than invent.
+
+**And orders do not name tiles.** An order carries a `DestinationID` — a pool index for a station, waypoint
+or depot — reached through a `VehicleOrderID`, which is "the index of an order within its current vehicle"
+([`order_type.h:18`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/order_type.h#L18)). The
+indirection is real, and it is object-addressed rather than tile-addressed: the vehicle does not hold a
+coordinate, it holds a reference to a thing that has tiles. "Go to *xy*" is therefore a different contract,
+not a cheaper one — and it is the contract Railhead's commands already use (`rh air airport tile=198,412`),
+which is one of the quiet reasons a model-driven run and a script fleet are not quite the same experiment.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
