@@ -557,6 +557,26 @@ distance. `N* = (cargo produced per day × round-trip days) / (capacity per trai
 train beyond that only adds capital and congestion. So the three questions have three shapes: distance is a
 marginal-cost crossover, cars are a marginal-capacity rule, trains are a throughput ratio.
 
+**The notation already exists, and borrowing it sharpens three things.** The rail-network analyser's design
+spec defines the same objects with public names: **nodes** are block boundaries (signal, junction, station,
+depot, waypoint), **edges** are blocks, `occupancy(e)` counts the trains whose current block is `e`,
+`utilisation(e) = occupancy(e)/capacity(e)` with `bottlenecks` above a 0.8 threshold, and the simulation's
+per-block advance is `min(speed, headway)`.
+
+That is worth adopting rather than restating, and it changes three results:
+
+- **`D` is a sum of blocks, not a Euclidean distance.** A route's distance is `Σ edge.length` along the path,
+  so the same pair of towns has a different `D` per route and the ageing clock is a property of the *route*.
+  The formula above assumed a straight line; the analyser supplies the real number.
+- **The fleet bound is a minimum over edges, not a demand figure.** `min(speed, headway)` per block means the
+  route's throughput is capped by its worst block, so `N ≤ round-trip × min_e throughput_e` sits underneath
+  the demand term. The three questions become: distance is a cost crossover, cars are a marginal capacity, and
+  trains are the *minimum* of demand and bottleneck.
+- **`bottlenecks` predicts where the decay draws appear.** A block over 0.8 utilisation is where cargo queues,
+  and a queue that overflows is exactly a `Truncate` draw. So the static metric *predicts* and the trace
+  *observes*, and a disagreement between them is a finding about one of the two instruments. That is a free
+  cross-check between the analyser and the census, and it needs no new measurement to run.
+
 **What a clean-room map would settle.** One flat map, one cargo, one vehicle class, no towns, no terrain, and
 three sweeps:
 
