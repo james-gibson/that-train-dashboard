@@ -62,3 +62,5 @@
 {"event":"rotation","rotation":"r000031","isotope":"studies","subject":"3256b04","gates":["build","guard"],"at":"2026-11-29T05:15:04.251Z"}
 {"event":"open","isotope":"studies","note":"the toll as a premium","at":"2026-11-29T05:19:36.794Z"}
 {"event":"rotation","rotation":"r000032","isotope":"studies","subject":"fe19f1a","gates":["build","guard"],"at":"2026-11-29T05:19:36.960Z"}
+{"event":"open","isotope":"studies","note":"planes crash per braking tick; revenue floors, cost doesnt","at":"2026-11-29T05:23:28.825Z"}
+{"event":"rotation","rotation":"r000033","isotope":"studies","subject":"bfad0d6","gates":["build","guard"],"at":"2026-11-29T05:23:28.996Z"}
