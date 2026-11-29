@@ -362,6 +362,50 @@ building per-company streams for that class in particular, or the argument that 
 carry the idea. It is a measurement, and it needs a company, which is the same prerequisite P3 and P7
 already share.
 
+## What a native client will accept
+
+The question the last four sections reduce to, and it has an exact answer in the protocol rather than in
+a policy. A stock client is a **command bus plus a re-simulation**. The server's authority is over three
+things — the map, the command stream, and the tick — and over nothing else.
+
+| the server decides | how it reaches the client | what the client checks |
+| --- | --- | --- |
+| the world | a savegame, `ServerMap*` | that it parses. Nothing else. |
+| what happens | `ServerCommand`: company, frame, command, arguments | that it can execute it at that frame. No ownership test, no result comparison. |
+| when | `ServerFrame`: the frame counters | nothing |
+| the draws | **not sent** | one 32-bit word of position, every `sync_freq` frames |
+
+Two lines of code carry most of that. `NetworkExecuteLocalCommandQueue` sets `_current_company =
+cp->company` and dispatches, for a company the client may not own
+([`network_command.cpp:276`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_command.cpp#L276));
+`CommandPacket` carries no result field at all
+([`network_internal.h:92-101`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_internal.h#L92-L101)),
+so the client never reports what its execution produced. A server can run a whole economy with no player
+in it and every native client will follow, as long as the frames line up.
+
+**Which makes the answer to "how close can we get" unusually good.** If the map, the command stream and
+the code agree, the draws agree — that is C1 and C2, and it is not something the harness has to engineer.
+The synchronisation is *consequent*. The thing worth precalculating is therefore the **plan**: a start
+state plus a command stream. Not the draws. Draws cannot be usefully precalculated, because the count is
+content, and precalculating them would be both redundant and fragile — a recorded sequence desynchronises
+the moment one arm consumes one draw more than another.
+
+At 64² a fork state is about 10 KB: the empty scenario save is 9,840 bytes and a live one-town netsave is
+12 KB. A thousand forks is a hundred megabytes of state and no new engine. That is what "precalculate some
+things and let the rest fall out" costs on this map — and it is what makes Railhead's fork-and-reseed
+cheap rather than clever: there is only one coordinate to move.
+
+**The edge is a hard one, and it is not drift.** A client whose frame does not match the command's frame
+does not disagree quietly; `NetworkExecuteLocalCommandQueue` calls `FatalError("Trying to execute a packet
+in the past!")` and the client is gone (`network_command.cpp:272`). That is the same class of failure the
+`gamespeed 0` arm hit when the server outran the null client and the gate closed mid-run. So the envelope
+is: any plan, at any pace, provided every peer reaches each named frame in order. The specification the
+harness needs is a pace bound, not a draw bound.
+
+**And the measurement that would settle it** is one arm: a native client, a server issuing commands for a
+company, and a count of how many commands it accepts before the first divergence. That is P7's test with a
+company on the other end, and it is still waiting on the same driver.
+
 ## P7 — common random numbers, one tick at a time
 
 **Postulate, from review, not yet run.** If every peer agrees on the world stream's position at the start
