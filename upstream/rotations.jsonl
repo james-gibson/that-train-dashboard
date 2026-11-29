@@ -38,3 +38,5 @@
 {"event":"rotation","rotation":"r000019","isotope":"studies","subject":"cbfab15","gates":["build","guard"],"at":"2026-11-29T04:29:43.869Z"}
 {"event":"open","isotope":"studies","note":"three clocks, and the rate settings belong in the manifest","at":"2026-11-29T04:33:43.059Z"}
 {"event":"rotation","rotation":"r000020","isotope":"studies","subject":"e1dc1c0","gates":["build","guard"],"at":"2026-11-29T04:33:43.218Z"}
+{"event":"open","isotope":"studies","note":"the fleet clock; three numbers, one repeated","at":"2026-11-29T04:38:18.770Z"}
+{"event":"rotation","rotation":"r000021","isotope":"studies","subject":"5145065","gates":["build","guard"],"at":"2026-11-29T04:38:18.965Z"}
