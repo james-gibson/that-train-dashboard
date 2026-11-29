@@ -64,3 +64,5 @@
 {"event":"rotation","rotation":"r000032","isotope":"studies","subject":"fe19f1a","gates":["build","guard"],"at":"2026-11-29T05:19:36.960Z"}
 {"event":"open","isotope":"studies","note":"planes crash per braking tick; revenue floors, cost doesnt","at":"2026-11-29T05:23:28.825Z"}
 {"event":"rotation","rotation":"r000033","isotope":"studies","subject":"bfad0d6","gates":["build","guard"],"at":"2026-11-29T05:23:28.996Z"}
+{"event":"open","isotope":"studies","note":"split the clocks out of the census","at":"2026-11-29T05:27:03.159Z"}
+{"event":"rotation","rotation":"r000034","isotope":"studies","subject":"d04077f","gates":["build","guard"],"at":"2026-11-29T05:27:03.338Z"}
