@@ -26,3 +26,5 @@
 {"event":"rotation","rotation":"r000013","isotope":"studies","subject":"ac50220","gates":["build","guard"],"at":"2026-11-29T04:04:50.784Z"}
 {"event":"open","isotope":"studies","note":"the town gate is a door, not a law","at":"2026-11-29T04:08:49.950Z"}
 {"event":"rotation","rotation":"r000014","isotope":"studies","subject":"169189c","gates":["build","guard"],"at":"2026-11-29T04:08:50.104Z"}
+{"event":"open","isotope":"studies","note":"admin town; four laws for the count","at":"2026-11-29T04:12:37.570Z"}
+{"event":"rotation","rotation":"r000015","isotope":"studies","subject":"47a778a","gates":["build","guard"],"at":"2026-11-29T04:12:37.740Z"}
