@@ -14,3 +14,5 @@
 {"event":"rotation","rotation":"r000007","isotope":"studies","subject":"ffed670","gates":["build","guard"],"at":"2026-11-29T03:29:47.589Z"}
 {"event":"open","isotope":"studies","note":"savegame is a position","at":"2026-11-29T03:40:21.575Z"}
 {"event":"rotation","rotation":"r000008","isotope":"studies","subject":"bf5a831","gates":["build","guard"],"at":"2026-11-29T03:40:21.760Z"}
+{"event":"open","isotope":"studies","note":"what a native client accepts","at":"2026-11-29T03:45:55.639Z"}
+{"event":"rotation","rotation":"r000009","isotope":"studies","subject":"2685cc7","gates":["build","guard"],"at":"2026-11-29T03:45:55.814Z"}
