@@ -52,3 +52,5 @@
 {"event":"rotation","rotation":"r000026","isotope":"studies","subject":"03ff43c","gates":["build","guard"],"at":"2026-11-29T04:55:34.739Z"}
 {"event":"open","isotope":"studies","note":"constant speed: one clock, one optimum","at":"2026-11-29T04:59:11.870Z"}
 {"event":"rotation","rotation":"r000027","isotope":"studies","subject":"e0b3d8a","gates":["build","guard"],"at":"2026-11-29T04:59:12.049Z"}
+{"event":"open","isotope":"studies","note":"correction: transit counts loaded legs only","at":"2026-11-29T05:03:34.228Z"}
+{"event":"rotation","rotation":"r000028","isotope":"studies","subject":"bd082dd","gates":["build","guard"],"at":"2026-11-29T05:03:34.400Z"}
