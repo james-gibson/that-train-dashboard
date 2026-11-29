@@ -565,9 +565,21 @@ per-block advance is `min(speed, headway)`.
 
 That is worth adopting rather than restating, and it changes three results:
 
-- **`D` is a sum of blocks, not a Euclidean distance.** A route's distance is `Σ edge.length` along the path,
-  so the same pair of towns has a different `D` per route and the ageing clock is a property of the *route*.
-  The formula above assumed a straight line; the analyser supplies the real number.
+- **There are two distances, and only one of them pays.** The price uses `dist` = `min(Manhattan displacement,
+  Manhattan source→destination)` — a route that wanders is paid the straight-line distance and not a tile more
+  ([`cargopacket.h:243-245`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/cargopacket.h#L243-L245)).
+  The clock uses `D_route` = `Σ edge.length` along the path, which is what the analyser computes. So the graph
+  is not a revenue instrument at all: **payment is geometry, profit is geometry × speed**, and a longer route
+  at the same endpoints is paid the same and arrives later, which is a double penalty.
+- **Which is the network bet, stated exactly.** Everything the analyser measures — block length, signal
+  spacing, bridges, bottlenecks — moves `D_route` and per-block throughput while `dist` stays fixed, so a
+  better network earns more on identical cargo by keeping the time factor near its 255 ceiling. The whole
+  design space lives between that ceiling and the floor of 1: the same tonne, the same geometry, and a factor
+  of 255 between a network that works and one that crawls.
+- **A bridge is an income risk, not only a throughput risk.** A block with no alternative routes detours the
+  cargo rather than stopping it, which lengthens `D_route` while `dist` stays put — so the penalty lands on the
+  time factor, quietly, and shows up as a smaller payment rather than as a queue. The analyser's structural
+  bottlenecks are therefore priced, not just counted.
 - **The fleet bound is a minimum over edges, not a demand figure.** `min(speed, headway)` per block means the
   route's throughput is capped by its worst block, so `N ≤ round-trip × min_e throughput_e` sits underneath
   the demand term. The three questions become: distance is a cost crossover, cars are a marginal capacity, and
