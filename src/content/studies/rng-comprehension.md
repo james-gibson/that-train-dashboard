@@ -459,6 +459,35 @@ is **derivable** from the map size and the calendar before anything runs, and th
 than a discovery. A prediction with a free falsification is the strongest object this study has produced —
 and it is P1's discipline applied to a whole world instead of a probe.
 
+### Cargo is production plus decay, and the decay is the signal
+
+A grid that controls cargo flows changes the biggest content class in the census, and it does so in a way
+worth stating precisely, because cargo turns out to be two classes wearing one name.
+
+- **Production** is drawn per entity. A town house draws through `TownGenerateCargoBinomial` — one draw per
+  cargo type per call, and the binomial is what decides the *amount*
+  ([`town_cmd.cpp:566`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/town_cmd.cpp#L566)) — and an
+  industry draws around its monthly production change. A grid that fixes its entities fixes this rate, so it
+  is a design parameter rather than noise. It does not vanish, and it still costs trace bytes, but it does
+  not confound anything: the same world draws the same amount in every arm, so it cancels in a comparison.
+- **Movement draws nothing.** `src/linkgraph/` contains no `Random` and no `Chance16` at all. Distributing
+  cargo along the graph is deterministic; the grid controls the graph, so the grid controls this cost
+  completely — it is zero unless something decays.
+- **Decay draws.** `StationCargoList::Truncate` calls `RandomRange` to choose which packets to drop
+  ([`cargopacket.cpp:794`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/cargopacket.cpp#L794)),
+  and it is called from `TruncateCargo` in exactly two places: cargo that has not been picked up for 255
+  ticks is discarded, and cargo waiting above the station's limit is cut down (`station_cmd.cpp:3994`,
+  `:4114`).
+
+So the answer to "do the base cargo draws matter" is: **not in the comparison, and not at all in a
+provisioned grid.** Identical content draws identical production, so it cancels; movement is draw-free; and
+decay only happens when a queue is abandoned or over capacity.
+
+Which makes the decay class the most useful number in the trace. **Every decay draw is a queue nobody
+served.** A well-designed grid has none, and a grid that has some has just been told, by the generator
+itself, where the flow failed — which is contested corridors' "corridor contested" metric, measured for free
+by the instrument that was supposed to be about randomness.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
