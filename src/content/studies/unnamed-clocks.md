@@ -330,6 +330,73 @@ building per-company streams for that class in particular, or the argument that 
 carry the idea. It is a measurement, and it needs a company, which is the same prerequisite P3 and P7
 already share.
 
+## The optimal haul, and whether a map can settle it
+
+Railhead posits that some moves win and asks the player to connect the dots. One of those dots is
+answerable with arithmetic: for a single vehicle carrying one cargo, is there a best distance?
+
+**The model.** Cargo ages one period per 185 ticks while aboard, so a train at a constant `S` km/h covers
+`v = 3S/2048` tiles per tick and a haul of `D` tiles costs `periods = D/(185·v)` periods. Income is
+`D × TF(periods) × pieces × payment / 2^21`, and `TF` is piecewise: flat at 255 up to the cargo's first
+transit threshold, then −1 per period, then −2, then a reciprocal tail to a floor of 31. The thresholds are
+per cargo and straight out of the table:
+
+| cargo | `transit_periods[0]` | `[1]` | flat for |
+| --- | --- | --- | --- |
+| passengers | 0 | 24 | no time at all |
+| coal | 7 | 255 | about 17 game days |
+| mail | 20 | 90 | about 50 game days |
+
+Differentiating the falling branch and ignoring cost:
+
+```
+d(income)/dD = p·pieces·(255 + td₁ − 2D/(185v))  = 0   →   D* = 92.5·v·(255 + td₁)
+```
+
+**And the number is far off any map.** At 100 km/h, `v = 0.146` tiles per tick, so passengers give
+`D* ≈ 3,456` tiles and coal `≈ 3,551`. The parabola only turns over at the far edge of a 4096² map, which means
+the ageing term is *not* what limits a route in practice. Including running cost `c` per tile subtracts
+`92.5·v·c/(p·pieces)`, which is the term that actually bites: the optimum is set by the **ratio of running
+cost to payment per tile**, not by the clock.
+
+**So where does the practical optimum come from?** Acceleration. A vehicle that must reach speed spends the
+first part of every trip below it, so the *effective* speed falls as `D` falls, and the periods per tile rise
+disproportionately for short hauls. That is the mechanism the game actually balances on, and it is invisible in
+the constant-speed model above — the same reason the previous section's parabola can be solved on paper and the
+game cannot.
+
+**Cars, then trains.** Adding a wagon adds capacity `Δq` and running cost `Δc` per tile, and usually lowers
+`v` (the slowest vehicle caps the consist, and weight caps acceleration). So the marginal rule is exact:
+
+> add a wagon while `Δq · TF · p / 2^21 > Δc` on the *tiles you actually run*, where `TF` already carries the
+> ageing penalty of the slower consist.
+
+Which also means the two questions are coupled: more cars lower the fixed cost per piece — capital is spread
+over more cargo — so the optimal distance lengthens as the train grows. A long, heavy consist is the right
+answer to a long haul, and that is a theorem rather than a preference.
+
+Trains are a different equation and a different optimum: the number of trains is set by *demand*, not
+distance. `N* = (cargo produced per day × round-trip days) / (capacity per train × load factor)`, and every
+train beyond that only adds capital and congestion. So the three questions have three shapes: distance is a
+marginal-cost crossover, cars are a marginal-capacity rule, trains are a throughput ratio.
+
+**What a clean-room map would settle.** One flat map, one cargo, one vehicle class, no towns, no terrain, and
+three sweeps:
+
+1. **distance** — hold the train fixed, vary `D`, measure income, running cost and `periods`. The prediction
+   is that income per tile is flat inside `td₁` and then falls by exactly `2p/(185v)` per tile, and that the
+   observed optimum sits where cost and acceleration put it, not at 3,400 tiles.
+2. **cars** — hold `D` fixed, vary the consist, measure capacity, speed and cost. The prediction is a maximum
+   where the marginal capacity revenue crosses the marginal cost, and that the optimum moves outward as cars
+   are added.
+3. **trains** — hold `D` and the consist fixed, vary the fleet, measure throughput and queueing. The
+   prediction is that revenue saturates at the station's production rate and everything past saturation is
+   cost.
+
+All three are cheap: the harness already runs a world for N days and the payment formula is deterministic. What
+they need is the one thing nothing on this page has — a stock that produces cargo on a map nobody built by
+hand.
+
 ## Status
 
 Nothing here is a run. Every number is read from the pin and cited, so the page is a *checkout analysis* rather
