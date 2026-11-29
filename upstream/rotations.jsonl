@@ -74,3 +74,5 @@
 {"event":"rotation","rotation":"r000037","isotope":"studies","subject":"8653fe7","gates":["build","guard"],"at":"2026-11-29T06:22:33.162Z"}
 {"event":"open","isotope":"studies","note":"deferred leg settlement; the audit is the gap","at":"2026-11-29T06:25:25.894Z"}
 {"event":"rotation","rotation":"r000038","isotope":"studies","subject":"c94a997","gates":["build","guard"],"at":"2026-11-29T06:25:26.064Z"}
+{"event":"open","isotope":"studies","note":"GSCargoMonitor is the settlement feed","at":"2026-11-29T06:29:48.468Z"}
+{"event":"rotation","rotation":"r000039","isotope":"studies","subject":"d3c0335","gates":["build","guard"],"at":"2026-11-29T06:29:48.634Z"}
