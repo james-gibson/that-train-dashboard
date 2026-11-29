@@ -1,9 +1,9 @@
 ---
 title: RNG comprehension tests
-description: Six probes that test our model of OpenTTD's random generator before anything is built on it. Stage: design.
+description: Six probes that test our model of OpenTTD's random generator before anything is built on it. Stage: running.
 order: 4
-updated: 2026-11-26
-stage: design
+updated: 2026-11-28
+stage: running
 ---
 
 # RNG comprehension tests
@@ -95,6 +95,115 @@ train only through a stop or a breakdown. That ordering is the content ordering 
 it is what "a fork shows a possible future" has never priced. Which generators the patch moves is a
 measurement, not an assumption.
 
+## P1 — the prediction sheet
+
+Recorded 2026-11-28, read from `d48d693d7f` alone and before any arm ran. Scored after the runs; the
+misses are what gets published, not the score.
+
+| Probe | Predicted verdict | The number | Confidence |
+| --- | --- | --- | --- |
+| P2.1 | **Fails as written.** A null map is not quiet. | 4 draws in 135 days, all from the subsidy generator. | high |
+| P2.2 | **Fails as written.** | 27–28 draws in 810 days: 26 subsidy, 1 industry-daily at day 497, and the disaster draw if its delay lands. | high |
+| P2.3 | **Abstain.** Nothing in hand sets the ambient-sound misc bit. | Once a GRF exists: 16 draws a tick at 64², 65,536 at 4096², plus tile 0 every 256 ticks. | — |
+| P3 | Under 5% of draws carry a company. | The whole tick runs as `OWNER_NONE`; only draws inside a command carry a company. | high on the sign, low on the number |
+| P4 | Passes on the algebra, abstains on the count. | The inverse is exact; the trace count is exact; the chunk it names is the wrong chunk. | high |
+| P5 | Release accepts, debug rejects. | One word every 100 frames against two words every frame. | high, with a harness reservation |
+| P6 | The content ordering holds. | Empty never diverges; town at its first growth draw; industry at its first production draw; train only through a stop or a breakdown. | medium |
+
+**The null map (P2).** The subsidy generator takes one draw a month, `RandomRange(16)` at
+[`subsidy.cpp:455`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/subsidy.cpp#L455), and it
+does not test whether there is anything to subsidise: it bails only when the duration is zero. So
+135 days is four month boundaries and four draws, and 810 days is twenty-six. The industry daily loop
+adds one more on a 64² map — the daily counter steps by `(1 << 12) / 31 = 132` and crosses 2¹⁶ on day
+497, where `Chance16(3, 100)` draws
+([`industry_cmd.cpp:3109`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/industry_cmd.cpp#L3109)).
+The disaster timer adds one with probability (811 − 730) / 512 ≈ 16%, because it reseeds its delay
+before it checks the setting
+([`disaster_vehicle.cpp:970`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/disaster_vehicle.cpp#L970)).
+Nothing in the tile loop draws without a misc bit, and the ambient arm cannot run at all: the draw
+sits behind `HasGrfMiscBit(GrfMiscBit::AmbientSoundCallback)`
+([`newgrf_generic.h:60`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/newgrf_generic.h#L60)),
+and no GRF here sets it. When one does, the count is fixed by
+`1 << (logX + logY − 8)` ([`landscape.cpp:823`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/landscape.cpp#L823)),
+with tile 0 on every 256th tick — and one draw per call, because `Chance16R(1, 200)` draws before it
+tests the sound setting.
+
+**The census (P3).** `StateGameLoop` wraps the tick in `AutoRestoreBackup cur_company(_current_company,
+OWNER_NONE)` with the comment "All these actions has to be done from OWNER_NONE for multiplayer
+compatibility" ([`openttd.cpp:1247`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/openttd.cpp#L1247)).
+The tile loop, the daily and monthly timers and the vehicle ticks all run inside it. Only a draw taken
+while a command executes can carry a company. The verdict rule therefore fires on the first census and
+says per-company streams are cosmetic. One caution for whoever parses the trace: the fourth column is
+an *Owner*, not a company id. `10` is `OWNER_NONE`, `0f`–`12` are town, water and deity, and a parser
+that treats anything below `10` as a company will report a clean 100% and be wrong.
+
+**Rewind (P4).** The inverse is exact and composes with the trace count, because `Random()` is the only
+thing that moves `_random`. Two corrections to the probe as written: the state is not in a `DATE`
+chunk — it is `random_state[0]` and `random_state[1]` in the miscellaneous chunk
+([`misc_sl.cpp:101`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/misc_sl.cpp#L101));
+and "call sites non-empty" fails by construction on an interval that holds no month boundary, which on
+the empty map is most of them. Zero steps is the expected answer for a short rewind, not a red flag.
+
+**One word (P5).** Release compares one word every hundred frames, debug compares two every frame, and
+the pair is accepted by the first and rejected by the second. The reservation is about how the probe is
+run: a `RANDOM_DEBUG` build calls itself `dbg_seed-<rev>`
+([`network_game_info.cpp:59`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/core/network_game_info.cpp#L59)),
+so a release client refuses the revision before any seed is compared. The check has to be exercised, not
+joined.
+
+**Spread (P6).** The ordering is the content ordering of the stream, and the empty arm is the one that
+matters: with nothing that draws, reseeding changes a number nobody reads and the two arms stay
+identical. Timing each first divergence needs the runs.
+
+### Which claim fails first
+
+C1, and not where the probe looks for it. C1 says draws happen at event sites, so the count is a
+property of world content rather than elapsed time. The mechanism survives: draws do happen at event
+sites. The inference does not. The subsidy timer is a clock — one draw a month, on a map with as
+little content as the engine will accept — so on a nearly empty world part of the count is a function
+of elapsed time. C1's conclusion fails before C4 is ever measured, and that is a model failure, not an
+engine one.
+
+The empty map is also not something a stock new game will give us. `difficulty.number_towns` bottoms out
+at five towns scaled by map size ([`town_cmd.cpp:2402`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/town_cmd.cpp#L2402)).
+The only townless world is the editor's empty one — and the engine will not start it: `afterload.cpp`
+refuses any world with no town in normal mode
+([`afterload.cpp:826`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/afterload.cpp#L826)).
+
+## P2 — the null map, scored
+
+Two arms, one build: OpenTTD 16.0 at `d48d693d7f` with `RANDOM_DEBUG` and one added console command
+(`gamespeed`, patch sha256 `3f502bc3…`), a 64×64 flat map, generation seed 42, trees off, industry
+density funded-only, disasters off, subsidies at the stock duration, and a null-video spectator client
+joined before the census started. Arms run at 1000% speed. A 20-day control at 100% speed produced
+byte-identical draw lines over the first 126 entries, so pacing is not a variable in what follows.
+
+| Prediction | Measured |
+| --- | --- |
+| P2.1 — 10,000 ticks (135 days) leave the trace empty | **4,948 draws in 136 days.** 4 from `subsidy.cpp:455`, 2,002 from one failed passenger-subsidy search, the rest from a single town's houses. |
+| P2.2 — 60,000 ticks (810 days) produce at most one draw | **17,730 draws in 811 days.** 26 from `subsidy.cpp:455`, 1 from `industry_cmd.cpp:3109`, 5,005 from two failed subsidy searches, the rest from the town. |
+| P2.2 — the industry daily draw lands once, at day 497 | **1, at day 496** (`0xAE010`, 496 days after the first traced day). |
+| P2.2 — the disaster timer draws when its delay expires | **0**, against a 16% chance of expiring inside the window. |
+| P2.3 — the ambient callback adds 16 draws a tick | **not run.** Nothing in hand sets the misc bit. |
+
+The right-hand column is the prediction sheet's arithmetic, not the page's. The page's two arms fail;
+the numbers read from the source — four monthly draws, one industry draw near day 497 — are exact.
+
+**The null map is not a map the engine will start.** One town is the floor: `custom_town_number = 1`
+with industry density funded-only and no trees, and even then the trace records about 22 draws a game
+day, at 2,705 bytes a day. The "empty" world P2 describes does not exist at the pin.
+
+**A failed search is the expensive draw.** In the months the subsidy generator decides to offer a
+passenger subsidy — one month in eight — `FindSubsidyPassengerRoute` retries up to a thousand times and
+each attempt draws ([`subsidy.cpp:241`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/subsidy.cpp#L241)).
+On a one-town map there is no valid route, so the retry spends its whole budget: 1,001 draws in a single
+month, 5,005 across the 811-day arm. That is two orders of magnitude more than the timer draw it was
+meant to be, and nothing in the model predicted it.
+
+**The company column, first reading.** Every one of the 17,730 lines carries owner `10`, `OWNER_NONE`.
+There is no company in this world, so that says nothing yet about P3 — but it does show that the
+ambient draws, which are nearly all of them, are attributed to nobody.
+
 ## The counter-case
 
 Every probe can pass and the study still fail. If P3 confirms the prediction, the model is right and
@@ -109,9 +218,13 @@ and no probe substitutes one for another.
 
 ## Provenance and status
 
-- OpenTTD 16.0 at `d48d693d7f`, the pinned submodule.
-- Railhead `6158e15`, the pin these docs publish against; its engine patches are the harness P6
-  runs on.
-- No run is recorded, so none of the four fields in [what we record](/ops/data) exists yet. The
-  first arm fills the version, the map and seed, the scenario file and the dashboard commit; until
-  then this page is a design and nothing on it is a finding.
+- OpenTTD 16.0 at `d48d693d7f`, plus one patch: a `gamespeed` console command lifted from Railhead's
+  engine patch 0001, sha256 `3f502bc3…`, pacing only. The build is `-DRANDOM_DEBUG`.
+- Map: 64×64 flat, generation seed 42, no trees, industries funded-only, one town, disasters off,
+  subsidies at the stock duration. The arm starts a new game from those settings rather than loading a
+  scenario, because the engine refuses a scenario with no town.
+- Railhead `6158e15` is not the engine any of this ran on: its build script clones tag **15.3**, so a
+  Railhead world is a 15.3 world and P6 will be a 15.3 measurement even though the page's pin says 16.0.
+- Two arms recorded, with their traces and manifests in `probes/rng/runs/`: 136 days (sha256
+  `9fab3d43…`), 811 days (sha256 `738adda3…`). P3, P4, P5, P6 and
+  P2's ambient arm have not run. The four fields above are filled for P2 only.

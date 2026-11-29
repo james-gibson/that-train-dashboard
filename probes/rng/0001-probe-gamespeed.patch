@@ -1,0 +1,52 @@
+diff --git a/src/console_cmds.cpp b/src/console_cmds.cpp
+index ae2b77d495..6f1438b7a8 100644
+--- a/src/console_cmds.cpp
++++ b/src/console_cmds.cpp
+@@ -45,6 +45,7 @@
+ #include "game/game.hpp"
+ #include "3rdparty/fmt/chrono.h"
+ #include "company_cmd.h"
++#include "gfx_func.h"
+ #include "misc_cmd.h"
+ 
+ #if defined(WITH_ZLIB)
+@@ -882,6 +883,31 @@ static bool ConUnpauseGame(std::span<std::string_view> argv)
+ 	return true;
+ }
+ 
++/**
++ * Probe harness: set the game speed from the console so a dedicated server can
++ * fast-forward. 100 = normal speed, 0 = unlimited. Taken from Railhead's engine
++ * patch 0001 (gamespeed + reseed); it changes pacing only, not the game loop.
++ */
++static bool ConGameSpeed(std::span<std::string_view> argv)
++{
++	if (argv.empty()) {
++		IConsolePrint(CC_HELP, "Set the game speed in percent of normal speed, 0 = unlimited. Usage: 'gamespeed [<percent>]'.");
++		return true;
++	}
++	if (argv.size() == 1) {
++		IConsolePrint(CC_DEFAULT, "Game speed: {}", _game_speed);
++		return true;
++	}
++	auto speed = ParseType<uint16_t>(argv[1]);
++	if (!speed.has_value()) {
++		IConsolePrint(CC_ERROR, "'{}' is not a valid speed.", argv[1]);
++		return true;
++	}
++	_game_speed = *speed;
++	IConsolePrint(CC_DEFAULT, "Game speed: {}", _game_speed);
++	return true;
++}
++
+ /** Run a console command on the server. @copydoc IConsoleCmdProc */
+ static bool ConRcon(std::span<std::string_view> argv)
+ {
+@@ -3064,6 +3090,7 @@ void IConsoleStdLibRegister()
+ 	IConsole::CmdRegister("banlist",                 ConBanList,          ConHookServerOnly);
+ 
+ 	IConsole::CmdRegister("pause",                   ConPauseGame,        ConHookServerOrNoNetwork);
++	IConsole::CmdRegister("gamespeed",               ConGameSpeed,        ConHookServerOrNoNetwork);
+ 	IConsole::CmdRegister("unpause",                 ConUnpauseGame,      ConHookServerOrNoNetwork);
+ 
+ 	IConsole::CmdRegister("authorized_key", ConNetworkAuthorizedKey, ConHookServerOnly);

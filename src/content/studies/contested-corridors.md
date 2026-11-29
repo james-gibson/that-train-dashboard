@@ -2,7 +2,7 @@
 title: Contested corridors
 description: A dated pre-plan, a cheap triage tier, and a frontier call only on escalation — against a script fleet that collides with itself. Stage: design.
 order: 5
-updated: 2026-11-26
+updated: 2026-11-28
 stage: design
 ---
 
@@ -60,6 +60,28 @@ The bet is falsifiable in one specific way: if the copies carry no action log, t
 underdetermined — many plans produce the same state — and reverse learning becomes a hypothesis
 generator, not a measurement. The first probe settles which case we are in.
 
+## The corpus question, settled from the harness
+
+The page was written as if the corpus's provenance were unknown. Two things can be settled before a
+run, and one of them changes what the first probe has to acquire.
+
+**A stock savegame carries no action log.** The savegame chunks hold state — towns, industries,
+vehicles, economy, the two words of the generator — and the game-log chunk holds session events (new
+game, load, a NewGRF change), not commands. OpenTTD writes a command stream only under
+`DEBUG_DUMP_COMMANDS`, to `commands-out.log` beside a desync dump. Two bare saves therefore do not
+determine the plan between them: the inverse is underdetermined in exactly the way the page feared.
+
+**The harness already records the missing half.** Railhead's `ActionLog`
+(`src/railhead/actionlog.py`) is append-only JSONL: one `act` record per call with the method, its
+arguments, the tick it ran at and its result; a `wait` record carrying the world checksum; a header
+with the company, the tick and the start checksum. Replay needs only the sealed start save and that
+file — it is the proof of play, not a transcript.
+
+So the corpus that makes Reconstitute a measurement is not a savegame copied as it grew. It is
+`save[n]` **plus the action-log slice between `n` and `n+1`**, and the fields this page is missing are
+the log's header and the save's `Savegame ver`. That is one run, snapshotted at intervals, with the
+log kept whole — which is cheaper than a corpus and falsifiable in the direction the study needs.
+
 ## Arms
 
 - **A — scripts only.** The control: a fixed script fleet, three seeds, the `arena` horizon.
@@ -95,9 +117,12 @@ game's constraints, which is a sample of one wearing a longer word.
 
 ## Provenance and status
 
-- OpenTTD 16.0 at `d48d693d7f`, the pinned submodule; Railhead `6158e15` for the task families, the
-  run-off and the replay.
-- The savegame corpus is not described here yet: its version, map, seed and the dates of its copies
-  are the fields the first arm must fill. If its version disagrees with the engine, it is a separate
-  corpus, not a longer one.
+- OpenTTD 16.0 at `d48d693d7f` is the pin these pages cite. It is not the engine Railhead builds:
+  `engine/build.sh` clones **tag 15.3** by default and applies three patches, so a Railhead run is a
+  15.3 world with patches. A corpus captured on Railhead is therefore a 15.3 corpus, and the version
+  field has to say so.
+- Railhead `6158e15` for the task families, the run-off, the replay and the action log.
+- The corpus itself still does not exist on disk. What it has to be is now specified above: one run,
+  snapshotted at intervals, with the action log kept whole, and the save's `Savegame ver` beside the
+  log's header.
 - No run is recorded. Nothing on this page is a finding.
