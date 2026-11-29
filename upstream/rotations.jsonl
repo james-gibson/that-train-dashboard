@@ -44,3 +44,5 @@
 {"event":"rotation","rotation":"r000022","isotope":"studies","subject":"8d5da1e","gates":["build","guard"],"at":"2026-11-29T04:41:11.164Z"}
 {"event":"open","isotope":"studies","note":"pre-render is a separate instrument; the ensemble is a panel","at":"2026-11-29T04:45:31.026Z"}
 {"event":"rotation","rotation":"r000023","isotope":"studies","subject":"3688eba","gates":["build","guard"],"at":"2026-11-29T04:45:31.201Z"}
+{"event":"open","isotope":"studies","note":"seed-42 as the golden line, wobble on the imaginary axis","at":"2026-11-29T04:49:23.099Z"}
+{"event":"rotation","rotation":"r000024","isotope":"studies","subject":"7d0cb65","gates":["build","guard"],"at":"2026-11-29T04:49:23.413Z"}
