@@ -169,6 +169,10 @@ at five towns scaled by map size ([`town_cmd.cpp:2402`](https://github.com/OpenT
 The only townless world is the editor's empty one — and the engine will not start it: `afterload.cpp`
 refuses any world with no town in normal mode
 ([`afterload.cpp:826`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/afterload.cpp#L826)).
+The refusal is symmetric: a client runs the same `SafeLoad` on the map it is handed, in the same mode
+([`network_client.cpp:865`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_client.cpp#L865)),
+so a launcher that supplies a townless world is answered with a savegame error and a dropped join, at the
+door and before the first tick.
 
 ## P2 — the null map, scored
 
@@ -315,8 +319,18 @@ same trade the engine already refused to make for the world stream.
 The join path takes a savegame and asks one question: does it load? `ReceiveServerMapDone` hands the
 downloaded bytes to `SafeLoad`, and on success it sends `MapOk` and the client is in the game
 ([`network_client.cpp:847-880`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_client.cpp#L847-L880)).
-Nothing compares the file's generator state — or its world — with the server's. Acceptance is
+Nothing compares the file's generator state — or its world — with the server's. Acceptance is nearly
 unconditional, and the first disagreement the client will ever hear about is the next sync comparison.
+
+Nearly, not quite: the load has three gates. The savegame version must be loadable, the NewGRF set must
+match or the load fails with `STR_NETWORK_ERROR_CLIENT_NEWGRF_MISMATCH`
+([`afterload.cpp:714`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/afterload.cpp#L714)),
+and the world must contain a town
+([`afterload.cpp:826`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/afterload.cpp#L826)).
+The third is the only *content* invariant in the set, and it is odd company for the other two: a map with
+no town cannot be loaded in normal mode at all, while a map whose last town disappeared at runtime would
+never be checked again, because nothing re-tests it. It is a door policy left over from the scenario
+loader, not a law about the world.
 
 The window that buys is set by the build, not by the protocol. A release build sends one 32-bit word
 every `sync_freq` frames — 100 by default, and `sync_freq` goes down to `0`, which makes the condition
