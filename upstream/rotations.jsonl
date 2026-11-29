@@ -24,3 +24,5 @@
 {"event":"rotation","rotation":"r000012","isotope":"studies","subject":"d2932dd","gates":["build","guard"],"at":"2026-11-29T04:03:48.140Z"}
 {"event":"open","isotope":"studies","note":"the launcher terminates; the client pins nobody","at":"2026-11-29T04:04:50.597Z"}
 {"event":"rotation","rotation":"r000013","isotope":"studies","subject":"ac50220","gates":["build","guard"],"at":"2026-11-29T04:04:50.784Z"}
+{"event":"open","isotope":"studies","note":"the town gate is a door, not a law","at":"2026-11-29T04:08:49.950Z"}
+{"event":"rotation","rotation":"r000014","isotope":"studies","subject":"169189c","gates":["build","guard"],"at":"2026-11-29T04:08:50.104Z"}
