@@ -233,6 +233,39 @@ way, one industry draw either way, and both are exact. What fails is treating th
 It is at least two — timer draws that the calendar owns, and search draws that content owns — and only
 the first is predictable from the model the page states.
 
+### The admin town, and four laws instead of one
+
+A world cannot be loaded without a town, so the null map cannot be *empty* — but it can be *declared*. One
+minimal town, nothing built near it, named in the manifest as scaffolding rather than content. It is not
+inert, though, and the two reasons are the useful part:
+
+- every house tile produces cargo draws every tick (`town_cmd.cpp:566`, `:605`) — the per-content class;
+- a town with no stations and no funding still draws once a month and grows in **one month in twelve**:
+  `t->fund_buildings_months == 0 && CountActiveStations(t) == 0 && !Chance16(1, 12)`
+  ([`town_cmd.cpp:3963`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/town_cmd.cpp#L3963)).
+
+So the admin town costs a known amount and moves on its own now and then. What it buys is that the cost is
+*exact*: the trace names the call site, so the census subtracts the scaffolding's draws and publishes the
+subtraction. The honest sentence is not "the trace was empty", it is "the trace held these draws, of which
+this many belonged to the declared scaffolding".
+
+The two-town arm then splits the count into laws that can be stated separately, and the measured numbers
+say which is which:
+
+| class | scales with | one town | two towns | closed form? |
+| --- | --- | --- | --- | --- |
+| tile loop | **area**, every tick | — | — | yes: `2^(logX + logY − 8)` calls a tick, one draw each with the ambient bit. Unmeasured; P2.3 is blocked |
+| per entity, per month | **number of entities** | 26 | 52 | yes: one growth draw per town per month, exactly doubled |
+| per world, per month | nothing at all | 26 | 26 | yes: the subsidy timer and the industry daily, unchanged |
+| per event or search | **content, not monotonically** | 5,005 | 2,002 | no — this is the class that has to be measured |
+| per command | the company that issued it | — | — | no — needs a company; P3 and P7 both wait for it |
+
+Three of the five are arithmetic. Only the search class and the command class need a run, and the command
+class is the one the per-company question is actually about. So "can the draws be predicted" has a better
+answer than yes or no: **predict per class**. A chunked map is then the easy case — 64² is the engine's
+smallest map, the tile class adds linearly with area, so a 256² map is sixteen 64² units and 256 tile draws
+a tick. That is the chunk boundary this study can defend, and it is division rather than measurement.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
