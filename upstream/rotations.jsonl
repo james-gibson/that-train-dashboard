@@ -58,3 +58,5 @@
 {"event":"rotation","rotation":"r000029","isotope":"studies","subject":"265498b","gates":["build","guard"],"at":"2026-11-29T05:06:31.348Z"}
 {"event":"open","isotope":"studies","note":"no regional price; no delivery event","at":"2026-11-29T05:10:02.651Z"}
 {"event":"rotation","rotation":"r000030","isotope":"studies","subject":"a0a5a8a","gates":["build","guard"],"at":"2026-11-29T05:10:02.810Z"}
+{"event":"open","isotope":"studies","note":"the checkerboard is a protocol; the engine enforces space","at":"2026-11-29T05:15:04.078Z"}
+{"event":"rotation","rotation":"r000031","isotope":"studies","subject":"3256b04","gates":["build","guard"],"at":"2026-11-29T05:15:04.251Z"}
