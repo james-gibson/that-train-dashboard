@@ -8,3 +8,5 @@
 {"event":"rotation","rotation":"r000004","isotope":"studies","subject":"0e7cd26","gates":["build","guard"],"at":"2026-11-29T02:59:47.805Z"}
 {"event":"open","isotope":"studies","note":"script and admin routes to _random","at":"2026-11-29T03:08:21.474Z"}
 {"event":"rotation","rotation":"r000005","isotope":"studies","subject":"67e33c7","gates":["build","guard"],"at":"2026-11-29T03:08:21.706Z"}
+{"event":"open","isotope":"studies","note":"values vs counts; the sync check is a report","at":"2026-11-29T03:19:14.268Z"}
+{"event":"rotation","rotation":"r000006","isotope":"studies","subject":"4c1e0b8","gates":["build","guard"],"at":"2026-11-29T03:19:14.451Z"}
