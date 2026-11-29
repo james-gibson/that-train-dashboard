@@ -652,6 +652,47 @@ statistics come from the forks. The insurance model is downstream of the ensembl
 panel produces the table, the table sets the toll, the toll shapes the driving, and a crash either pays or
 banks the ruin.
 
+### Planes crash per tick of braking, not per landing
+
+The postulate is right and the mechanism is exactly the one described. `MaybeCrashAirplane` is called from
+the aircraft controller only when the brake flag is set **and** the aircraft is still faster than taxi speed
+([`aircraft_cmd.cpp:1017-1019`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/aircraft_cmd.cpp#L1017-L1019))
+— that is, on every tick of the landing roll. Holding in the pattern rolls nothing; braking over the runway
+rolls the dice once per tick, so the exposure is the length of the roll.
+
+The odds are worth knowing, because they are not small once multiplied by the roll:
+
+```cpp
+prob = (0x4000 << _settings_game.vehicle.plane_crashes) / 1500;   // else the setting is 0 and it returns
+if (GB(Random(), 0, 22) > prob) return;
+```
+
+against a 22-bit draw, so: setting `0` never crashes, `1` is about 1 in 384,000 per tick, and the default `2`
+is about 1 in 192,000 per tick. A twenty-tick roll at the default is roughly 1 in 9,600 landings. And the
+short-strip branch ignores the setting entirely: a fast jet landing on a short strip uses `prob = 3276`,
+about **1 in 1,280 per tick** — a twenty-tick roll is 1 in 64. That one combination is the whole reason
+airports have a length, and it is the only crash path the difficulty setting cannot soften.
+
+A crash is also worse than a lost aircraft: `MaybeCrashAirplane` sets every goods rating at the station to
+`1` and truncates the station's cargo before the plane even falls.
+
+### Revenue has a floor; cost has no ceiling
+
+Take the hundred-year passenger train. The payment does not go negative and it does not go to zero: the time
+factor bottoms out at `1` against a maximum of `255`, so a century-late delivery still pays about a
+four-thousandth of a prompt one, on the same distance, with the same passengers.
+
+What kills the company is the other clock. Running costs accrue **daily** — `RunVehicleCalendarDayProc` walks
+the vehicle pool once per calendar day and charges upkeep
+([`vehicle.cpp:939-948`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L939-L948)) — so a
+hundred-year trip is 36,500 days of cost against a payment that has already floored. Bankruptcy is then the
+ten-month countdown, and the score is net worth, so it dies twice over.
+
+The asymmetry is the balance statement worth keeping: **revenue is bounded below, cost is not bounded above.**
+Lateness is not punished by a fine, it is priced at a floor while the meter keeps running — which is why
+"deliver it eventually" is almost always wrong, and why the cost clock, not the price clock, is the one that
+decides whether a route is viable.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
