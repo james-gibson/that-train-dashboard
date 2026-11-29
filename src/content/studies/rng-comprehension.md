@@ -353,6 +353,39 @@ coordinate, it holds a reference to a thing that has tiles. "Go to *xy*" is ther
 not a cheaper one — and it is the contract Railhead's commands already use (`rh air airport tile=198,412`),
 which is one of the quiet reasons a model-driven run and a script fleet are not quite the same experiment.
 
+### The count lives on three clocks
+
+The oldest complaint about this engine is that nobody can say what a tick is, because it is several things
+at once — and the pin says which, and which of them is a setting.
+
+- **A tick** is 27 ms of real time at normal speed (`MILLISECONDS_PER_TICK = 27`) and one seventy-fourth of
+  a *physics* day (`DAY_TICKS = 74`). It is the unit of motion and the unit of the generator.
+- **A calendar day** is 74 ticks **by default only**. `economy.minutes_per_calendar_year` stretches it: each
+  tick adds `DAY_TICKS` to `sub_date_fract` and the day only advances when the sum passes a threshold
+  derived from that setting, so a longer calendar year means more than 74 ticks per day
+  ([`timer_game_calendar.cpp:102-110`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/timer/timer_game_calendar.cpp#L102-L110)).
+  It is the unit of every timer, and therefore of towns, subsidies and industry changes.
+- **A price** is a function of *days*, not ticks: `GetTransportedGoodsIncome(…, transit_periods, …)`, with
+  the periods scaled by `economy.cargo_aging_rate`
+  ([`economy.cpp:955-964`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L955-L964)).
+
+So the three quantities the lament names — how long a day is, what a delivery is worth, how quickly a train
+bleeds speed — are counted on three different clocks, and at least two of them are settings. Change the day
+length for a play style and the same journey takes fewer days, so it pays differently; change cargo aging to
+compensate and the subsidy timer is still counting months you just lengthened.
+
+Which lands directly on this study's numbers. The classes in the four-law table do not share a clock: the
+tile loop is per **tick**, town growth and subsidies per **calendar month**, searches per **event**, draws
+per **command**. "26 subsidy draws in 811 days" is therefore not a portable fact — it is a fact about
+`minutes_per_calendar_year`, `cargo_aging_rate` and `vehicle_breakdowns` as much as about the engine. Two
+runs with different play-style numbers are not comparable at the same seed and the same map, which is the
+lament formalised.
+
+The four provenance fields are not enough. A census manifest needs the rate settings beside the map and the
+seed: day length, cargo aging, breakdowns, and the engine's tick constant. Our arms recorded the seed and the
+map, and put `subsidy_duration` and `disasters` back to stock by hand — which is the right instinct and not
+yet a rule.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
