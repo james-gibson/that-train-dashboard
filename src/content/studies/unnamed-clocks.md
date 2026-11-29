@@ -304,6 +304,26 @@ That is the right shape for a fix, too: an API addition (`GSVehicle::GetCargoAge
 upstreamable, stable and cheap, where a memory reader is none of those. The gap is a missing getter, not a
 missing address.
 
+### Per-tile truth has three routes, and one of them is a file
+
+The practical instance of this gap is the rail-network analyser in the same family of repositories: a GameScript
+that walks every tile, batches a thousand at a time, probes the four neighbours with `GSRail.IsRailTile` to
+build an adjacency record, and posts the batch to the admin port as JSON. It works, and it demonstrates the
+constraint precisely — **adjacency has to be inferred from four probes per tile because no getter returns the
+track layout or the signal state.**
+
+So there are three ways to get per-tile truth, and they are not equivalent:
+
+| route | gets | cost |
+| --- | --- | --- |
+| GameScript getters | terrain, tile type, heights, owner, and adjacency by probing | complete only where a getter exists; signals, trackdirs and block membership are absent |
+| probing and inference | adjacency, approximately | four API calls per tile, and no way to see a signal at all |
+| **parsing a savegame** | **everything the world stores** — the map array is saved as `MAPS`/`MAPT`, and a rail tile's `m`-bytes carry its signals | one reader, no patch, exact and deterministic |
+
+The third is the one this study already needs for P4, for the corpus and for the chunk arguments, so it should
+be built once and reused: a savegame is a per-tile structure with no sampling in it. A script scanner is the
+right tool for *live* questions, and a save reader is the right tool for *exact* ones.
+
 ## A single clock is a well-balanced system, and not a game
 
 The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
