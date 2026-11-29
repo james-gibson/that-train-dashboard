@@ -353,11 +353,34 @@ Differentiating the falling branch and ignoring cost:
 d(income)/dD = p·pieces·(255 + td₁ − 2D/(185v))  = 0   →   D* = 92.5·v·(255 + td₁)
 ```
 
-**And the number is far off any map.** At 100 km/h, `v = 0.146` tiles per tick, so passengers give
-`D* ≈ 3,456` tiles and coal `≈ 3,551`. The parabola only turns over at the far edge of a 4096² map, which means
-the ageing term is *not* what limits a route in practice. Including running cost `c` per tile subtracts
-`92.5·v·c/(p·pieces)`, which is the term that actually bites: the optimum is set by the **ratio of running
-cost to payment per tile**, not by the clock.
+**And since `D* ∝ v`, the answer depends entirely on how big the map is and how fast the vehicle is.** At
+100 km/h `v = 0.146` tiles per tick, so passengers turn over at 3,456 tiles — which is *inside* a 4096² map
+whose diagonal is 5,793 tiles and whose corner-to-corner is 8,192. On a normal map the clock barely binds; on a
+massive one it is the whole story, and the difference between the two regimes is whether `D*` is larger or
+smaller than the distance you actually run.
+
+The size of the effect is worth a table, because "the payment is reduced" undersells it. Below is the fraction
+of the maximum time factor that survives a haul at each of two distances, from the formula above with the cargo
+thresholds from the table:
+
+| speed | `v` | passengers @5.8k | coal @5.8k | mail @5.8k | passengers @8.2k | coal @8.2k |
+| --- | --- | --- | --- | --- | --- | --- |
+| 60 km/h | 0.088 | **0.8%** | 2.5% | 1.0% | 0.5% | 1.3% |
+| 100 km/h | 0.146 | 1.8% | 18.9% | 3.7% | 1.0% | 3.8% |
+| 160 km/h | 0.234 | 7.6% | 50.4% | 46.2% | 2.4% | 28.7% |
+| 250 km/h | 0.366 | 42.4% | 69.2% | 74.3% | 14.6% | 55.3% |
+| 320 km/h | 0.469 | 57.0% | 76.5% | 81.6% | 35.3% | 65.7% |
+
+Two things fall out that no amount of route design can argue with. **Slow freight does not cross a massive
+map**: a 60 km/h train delivering at the far diagonal keeps 0.8–2.5% of the maximum payment, whatever it
+carries. And **cargo type sets the economic diameter**: the distance at which the floor is reached is 3,360
+tiles for passengers, 4,797 for mail and 6,260 for coal at 100 km/h — so the same map is generous for coal and
+absurd for passengers. That is `transit_periods[1]` doing its work: 24 periods for passengers against 255 for
+coal.
+
+Including running cost `c` per tile subtracts `92.5·v·c/(p·pieces)` from `D*`, and acceleration shifts the
+short end, but on a massive map neither can rescue a slow haul: the clock has already taken 98% of the payment
+before the cost term is asked.
 
 **So where does the practical optimum come from?** Acceleration. A vehicle that must reach speed spends the
 first part of every trip below it, so the *effective* speed falls as `D` falls, and the periods per tile rise
