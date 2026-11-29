@@ -72,3 +72,5 @@
 {"event":"rotation","rotation":"r000036","isotope":"studies","subject":"84bc7ab","gates":["build","guard"],"at":"2026-11-29T06:14:29.834Z"}
 {"event":"open","isotope":"studies","note":"the contract primitive is scriptable","at":"2026-11-29T06:22:32.998Z"}
 {"event":"rotation","rotation":"r000037","isotope":"studies","subject":"8653fe7","gates":["build","guard"],"at":"2026-11-29T06:22:33.162Z"}
+{"event":"open","isotope":"studies","note":"deferred leg settlement; the audit is the gap","at":"2026-11-29T06:25:25.894Z"}
+{"event":"rotation","rotation":"r000038","isotope":"studies","subject":"c94a997","gates":["build","guard"],"at":"2026-11-29T06:25:26.064Z"}
