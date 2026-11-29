@@ -86,6 +86,29 @@ server.** Trust here is topological — the launcher is trusted because it is bo
 certificate proves it — which is worth stating plainly in any study that claims a trace, a log or a
 savegame came from a particular peer.
 
+**Pathfinding is not server-side, and that is the load-bearing detail.** It is tempting to read this
+engine as server-authoritative in the modern sense — the server moves the vehicles, the clients render a
+path. It is the opposite: every peer is a full simulator. `StateGameLoop` calls `CallVehicleTicks` on the
+server and on every client alike, and that function walks the whole vehicle pool and ticks each one
+([`vehicle.cpp:986-1011`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L986-L1011));
+YAPF has no network coupling at all. The server's authority is over commands and the frame counter, not
+over movement, and that is exactly why the desync check exists — every client is recomputing the same
+world, not receiving it.
+
+Which matters two ways. **The census must never take a trace from a fogged client**: if a client's world is
+partial, its trace is a true record of a lie, and mixing it with the authoritative trace would corrupt
+both. And **"clients see only their own vehicles" is purchasable anyway** — not by making the server
+authoritative, but by making the proxy the authority the client never checks. A savegame with no vehicles
+in its chunk loads, because the load gate checks a town and nothing else; the client then simulates that
+partial world; and the proxy, which terminates the connection and holds the keys, can send each client the
+seed that matches *that client's* simulated stream. The stock server cannot — `_sync_seed_1` is one global
+value per tick for everyone ([`network.cpp:1291`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network.cpp#L1291)) —
+but a terminating proxy rewrites it per connection.
+
+The price is exact, and it is the reason to say so plainly: to know what seed a fogged client's stream
+"should" have produced, the proxy has to run that client's world. One client with a partial view is one
+more simulation, and its integrity guarantees nothing, because the client's own simulation is the decoy.
+
 **What the proxy may own.** The tempting reading is that a proxy could own the game state itself and
 let the engine fall away. It cannot, without losing the thing that makes any of this checkable: if the
 proxy holds a private world model, the pin, the replay and the proof of play stop applying, and you have
