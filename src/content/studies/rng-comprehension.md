@@ -271,6 +271,45 @@ more pairs in `SRND` ([`randomizer_sl.cpp:19-45`](https://github.com/OpenTTD/Ope
 Rewinding `_random` is exact for the world and silent about every script, and a reader that says
 otherwise is overclaiming.
 
+## Can the draws be predicted from the seed?
+
+Values yes, counts no — and "look synced" is a third question with a different answer.
+
+**Values are a counter, and the count is the only unknown.** The step is invertible: the inverse P4
+states recovers the previous pair exactly on a million random pairs, and a hundred thousand steps
+forward and back returns the seed (`probes/rng/stepcheck/`). So from a known state and a known number
+of draws, every value the generator will produce is computable offline. There is **no jump-ahead**: the
+`+1` in each half carries, so the map is not linear over GF(2) and there is no exponentiation shortcut —
+draw *n* costs *n* steps. That is cheap in practice: ten years of a one-town map is about 80,000 draws,
+milliseconds in C++. The obstacle is not the arithmetic, it is that nobody can tell you the count
+without simulating the frames.
+
+**Counts are the P2 result, restated.** One town draws about 22 times a game day, two draw about 36, and
+a failed subsidy search is 1,001 draws in a single month. The draw count between two frames is a
+property of the world, so `f^n` needs an *n* that only simulation produces.
+
+**"Mock enough to look synced" does not need prediction at all.** The client compares its own
+`_random.state[0]` — and, in a debug build, `state[1]` — against the seeds the server sent, at the frame
+the server named ([`network_client.cpp:229-240`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_client.cpp#L229-L240)).
+The protocol never fixes the client's state to the server's, and the client does not re-seed itself at
+the check. So a client that assigns `state = the seed it just received` before comparing passes every
+check forever while computing nothing.
+
+Which means the desync check establishes "you computed the same thing" — for a client that reports what
+it computed. It is an accident detector: floating point, threading, uninitialised memory, a load order
+that differs. It is not evidence that work happened. C3's phrase "and only if the client reaches the
+check" is the half of this the page already had; the missing half is that the value checked is the
+client's own report. The claim worth trusting is smaller than "the client would notice": it is that a
+client which *does* compute and disagrees is caught within `sync_freq` frames.
+
+**The useful version of the idea is replay, not prediction.** `Random()` is already out of line in a
+`RANDOM_DEBUG` build, so it can be made to return a recorded sequence instead of stepping the state.
+Two arms could then share one stream, and any divergence would be content rather than luck — which is
+exactly the device P6 wants. The catch is the count again: one global replay drifts as soon as an arm
+draws a different number of times, so holding randomness constant needs the stream keyed by call site.
+That is a per-site stream, which is the per-company-stream proposal one level finer — and it is the
+same trade the engine already refused to make for the world stream.
+
 ## The counter-case
 
 Every probe can pass and the study still fail. If P3 confirms the prediction, the model is right and

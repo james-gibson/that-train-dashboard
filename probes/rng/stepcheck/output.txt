@@ -1,0 +1,5 @@
+inverse exact on 1000000/1000000 random state pairs
+100000 steps forward and back returns the seed: True
+1.81M steps/s in pure python (2.76s for 5M)
+so state[n] from state[0] costs O(n) steps; there is no jump-ahead,
+because the +1 carries are not linear over GF(2).
