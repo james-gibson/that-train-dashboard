@@ -570,6 +570,35 @@ localise anything. The 2.5-day period is what makes short-haul viable at all, an
 what lets a fleet arbitrage it — the same cargo, the same distance, a different price, because it rode a
 different engine.
 
+### One price, and a lottery of route multipliers
+
+There is no region in the economy, and it is worth being exact about how completely absent it is, because
+that absence is what a regional study would have to build.
+
+Income is `distance × time_factor × pieces × current_payment`, and `current_payment` is a **global** figure:
+one base rate per cargo type from the NewGRF, scaled by economy inflation
+([`economy.cpp:792`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L792)). A tonne of
+coal is worth the same per tile whichever corner of the map accepts it. Nothing in the formula knows where
+the delivery happened beyond how far it travelled.
+
+The only regional instrument in the engine is the **subsidy**, and it is a lottery rather than a price: it
+multiplies the profit of one delivery by 1.5, 2, 3 or 4 depending on a difficulty setting, for one cargo
+between one pair of stations, for a fixed duration, granted by the monthly `RandomRange(16)` draw
+([`economy.cpp:1122-1128`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L1122-L1128)).
+A route-specific multiplier is as close as this engine gets to a spot price, and it is closer to a contract
+than a market.
+
+Nor can the two obvious extensions add one. A NewGRF sets `initial_payment`, which is a global base. A
+GameScript can *read* a price (`GSEconomy::GetPrice`) and cannot set one — and, sharper still, **there is no
+cargo-delivered event at all**: the twenty-six GameScript event types cover vehicles, companies, subsidies,
+industries, towns, disasters and story pages, and not one of them is a trade. So even *observing* the
+economy means sampling station and vehicle cargo every tick and diffing it.
+
+Which settles where a regional economy has to live. The engine moves the cargo; the proxy prices it. That
+makes the price surface the third thing the proxy owns, after plans and the clock — and it reframes
+"politics" as an intervention on prices rather than on ratings: a subsidy you can buy, a tariff you can set,
+a corridor you can make expensive. None of that is a patch to OpenTTD. All of it is a ledger beside it.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
