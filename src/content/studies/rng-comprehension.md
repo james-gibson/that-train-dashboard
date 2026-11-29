@@ -310,6 +310,58 @@ draws a different number of times, so holding randomness constant needs the stre
 That is a per-site stream, which is the per-company-stream proposal one level finer — and it is the
 same trade the engine already refused to make for the world stream.
 
+## A savegame is a position, not a history
+
+The join path takes a savegame and asks one question: does it load? `ReceiveServerMapDone` hands the
+downloaded bytes to `SafeLoad`, and on success it sends `MapOk` and the client is in the game
+([`network_client.cpp:847-880`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_client.cpp#L847-L880)).
+Nothing compares the file's generator state — or its world — with the server's. Acceptance is
+unconditional, and the first disagreement the client will ever hear about is the next sync comparison.
+
+The window that buys is set by the build, not by the protocol. A release build sends one 32-bit word
+every `sync_freq` frames — 100 by default, and `sync_freq` goes down to `0`, which makes the condition
+always true and the check every frame
+([`network_server.cpp:1741-1748`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_server.cpp#L1741-L1748)).
+A `RANDOM_DEBUG` build already checks both words every frame. So a client can be running a foreign world
+for up to a hundred frames, or for none.
+
+And "if it syncs, it syncs" is the right way to say it, because a savegame holds a position rather than a
+history. `random_state[0]` and `random_state[1]` are eight bytes of counter; `SRND` adds nineteen more
+pairs for the scripts; nothing in the file says which calls produced them. A world that required a
+thousand bribes and a world that required none differ by a thousand steps and are, in the file, two
+positions. Inverting between two saves recovers the *count* and nothing else — which is exactly C2, made
+operational, and why P4 is worth having.
+
+So the three artefacts answer three different questions and none substitutes for another:
+
+| artefact | what it holds | what it can answer |
+| --- | --- | --- |
+| savegame | state, including the stream position | where the world is, and how many draws separate two of them |
+| action log | the decisions and their ticks | what was chosen, and therefore the plan |
+| `RANDOM_DEBUG` trace | consumption, per draw | who drew, at which call site, at which tick |
+
+Which is also the corpus rule for the other study: a save is a position, so a corpus of saves without the
+log is a set of positions, not a set of histories.
+
+## The politics reading
+
+The three "political" channels are three different kinds of draw, and the distinction is the whole
+argument:
+
+- **Subsidies** are calendar draws — 26 in 811 days, content-blind, owned by nobody. They belong to P2's
+  timer class.
+- **A bribe** is a command-time `Chance16(1, 14)`, so it is one of the few draws that carries a company
+  (`town_cmd.cpp:3673`), and its failure is punitive: six months unwanted and the rating cut down. It is a
+  draw with a name attached to it.
+- **Shares** do not exist in this version — `BuyCompany` settles a bankrupt rival and there is no equity
+  market to trade in.
+
+So a policy layer over politics is a policy over the smallest draw class in the census: one draw per
+bribe attempt against roughly twenty-two ambient draws a game day. That is either the argument for
+building per-company streams for that class in particular, or the argument that the class is too small to
+carry the idea. It is a measurement, and it needs a company, which is the same prerequisite P3 and P7
+already share.
+
 ## P7 — common random numbers, one tick at a time
 
 **Postulate, from review, not yet run.** If every peer agrees on the world stream's position at the start
@@ -346,58 +398,6 @@ until it happens to consume `_random` too.
 **The test, when a company exists.** Same seed, same world: arm A untouched, arm B one command at a known
 tick. Under assignment the per-tick draw digests must match up to that tick and differ from it. That is
 the same command driver P3 is waiting on, which makes it the cheapest next probe in the set.
-
-### A savegame is a position, not a history
-
-The join path takes a savegame and asks one question: does it load? `ReceiveServerMapDone` hands the
-downloaded bytes to `SafeLoad`, and on success it sends `MapOk` and the client is in the game
-([`network_client.cpp:847-880`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_client.cpp#L847-L880)).
-Nothing compares the file's generator state — or its world — with the server's. Acceptance is
-unconditional, and the first disagreement the client will ever hear about is the next sync comparison.
-
-The window that buys is set by the build, not by the protocol. A release build sends one 32-bit word
-every `sync_freq` frames — 100 by default, and `sync_freq` goes down to `0`, which makes the condition
-always true and the check every frame
-([`network_server.cpp:1741-1748`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_server.cpp#L1741-L1748)).
-A `RANDOM_DEBUG` build already checks both words every frame. So a client can be running a foreign world
-for up to a hundred frames, or for none.
-
-And "if it syncs, it syncs" is the right way to say it, because a savegame holds a position rather than a
-history. `random_state[0]` and `random_state[1]` are eight bytes of counter; `SRND` adds nineteen more
-pairs for the scripts; nothing in the file says which calls produced them. A world that required a
-thousand bribes and a world that required none differ by a thousand steps and are, in the file, two
-positions. Inverting between two saves recovers the *count* and nothing else — which is exactly C2, made
-operational, and why P4 is worth having.
-
-So the three artefacts answer three different questions and none substitutes for another:
-
-| artefact | what it holds | what it can answer |
-| --- | --- | --- |
-| savegame | state, including the stream position | where the world is, and how many draws separate two of them |
-| action log | the decisions and their ticks | what was chosen, and therefore the plan |
-| `RANDOM_DEBUG` trace | consumption, per draw | who drew, at which call site, at which tick |
-
-Which is also the corpus rule for the other study: a save is a position, so a corpus of saves without the
-log is a set of positions, not a set of histories.
-
-### The politics reading, in the same terms
-
-The three "political" channels are three different kinds of draw, and the distinction is the whole
-argument:
-
-- **Subsidies** are calendar draws — 26 in 811 days, content-blind, owned by nobody. They belong to P2's
-  timer class.
-- **A bribe** is a command-time `Chance16(1, 14)`, so it is one of the few draws that carries a company
-  (`town_cmd.cpp:3673`), and its failure is punitive: six months unwanted and the rating cut down. It is a
-  draw with a name attached to it.
-- **Shares** do not exist in this version — `BuyCompany` settles a bankrupt rival and there is no equity
-  market to trade in.
-
-So a policy layer over politics is a policy over the smallest draw class in the census: one draw per
-bribe attempt against roughly twenty-two ambient draws a game day. That is either the argument for
-building per-company streams for that class in particular, or the argument that the class is too small to
-carry the idea. It is a measurement, and it needs a company, which is the same prerequisite P3 and P7
-already share.
 
 ## The counter-case
 
