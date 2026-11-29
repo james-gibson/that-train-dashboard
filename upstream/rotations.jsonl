@@ -18,3 +18,5 @@
 {"event":"rotation","rotation":"r000009","isotope":"studies","subject":"2685cc7","gates":["build","guard"],"at":"2026-11-29T03:45:55.814Z"}
 {"event":"open","isotope":"studies","note":"sixth study: one log, many times","at":"2026-11-29T03:55:00.963Z"}
 {"event":"rotation","rotation":"r000010","isotope":"studies","subject":"7ec3c75","gates":["build","guard"],"at":"2026-11-29T03:55:01.130Z"}
+{"event":"open","isotope":"studies","note":"defer the time model to local-time","at":"2026-11-29T03:59:32.795Z"}
+{"event":"rotation","rotation":"r000011","isotope":"studies","subject":"035cca9","gates":["build","guard"],"at":"2026-11-29T03:59:32.983Z"}
