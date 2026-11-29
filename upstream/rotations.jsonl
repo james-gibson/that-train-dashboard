@@ -34,3 +34,5 @@
 {"event":"rotation","rotation":"r000017","isotope":"studies","subject":"3a6ecdf","gates":["build","guard"],"at":"2026-11-29T04:21:03.108Z"}
 {"event":"open","isotope":"studies","note":"a draw-free vehicle class","at":"2026-11-29T04:25:33.648Z"}
 {"event":"rotation","rotation":"r000018","isotope":"studies","subject":"bd0e1e5","gates":["build","guard"],"at":"2026-11-29T04:25:33.844Z"}
+{"event":"open","isotope":"studies","note":"draw-free pathfinding; water regions are the engine's chunk","at":"2026-11-29T04:29:43.652Z"}
+{"event":"rotation","rotation":"r000019","isotope":"studies","subject":"cbfab15","gates":["build","guard"],"at":"2026-11-29T04:29:43.869Z"}
