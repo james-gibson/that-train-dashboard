@@ -63,12 +63,16 @@ A dedicated server still needs a base graphics set on disk. Put `opengfx-8.0.tar
 
 ## Recorded arms
 
-| Arm | Days | Draws | Monthly subsidy | Industry daily | Log sha256 |
-| --- | --- | --- | --- | --- | --- |
-| `p2-135-s42` | 136 | 4,948 | 4 | 0 | `9fab3d43…` |
-| `p2-810-s42` | 811 | 17,730 | 26 | 1 (day 496) | `738adda3…` |
+| Arm | Towns | Days | Draws | Monthly subsidy | Industry daily | Log sha256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `p2-135-s42` | 1 | 136 | 4,948 | 4 | 0 | `9fab3d43…` |
+| `p2-810-s42` | 1 | 811 | 17,730 | 26 | 1 (day 496) | `738adda3…` |
+| `p2-135-2towns` | 2 | 136 | 3,743 | 4 | 0 | `a0236038…` |
+| `p2-810-2towns` | 2 | 811 | 29,872 | 26 | 1 (day 496) | `36aa4fdb…` |
 
-Both from generation seed 42, 64×64, one town, no trees or industries, disasters off.
+All four from generation seed 42, 64×64, no trees or industries, disasters off, subsidies at the stock
+duration. The two-town arms use `server-2towns.cfg`; everything else is identical, which is the point:
+the monthly and industry draws are unchanged, and only the content-driven searches move.
 
 The trace records five fields per draw — economy date, date fraction, frame counter, `_current_company`
 (an *owner*, so `10` is `OWNER_NONE`, not a company) and the call site. It costs about 2,700 bytes a

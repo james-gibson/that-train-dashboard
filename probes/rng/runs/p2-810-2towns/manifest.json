@@ -1,0 +1,62 @@
+{
+  "arm": "p2-810-2towns",
+  "study": "rng-comprehension",
+  "probe": "P2.2",
+  "engine": {
+    "version": "16.0 (20261008-master)",
+    "commit": "d48d693d7f",
+    "flags": [
+      "-DRANDOM_DEBUG"
+    ],
+    "patches": [
+      {
+        "file": "../../0001-probe-gamespeed.patch",
+        "sha256": "3f502bc346356b2bdfe45240135101aa5e695f6548bcf6de3ccf740240cd088e",
+        "effect": "console command gamespeed (pacing only)"
+      }
+    ]
+  },
+  "world": {
+    "start": "new game, not a scenario",
+    "map": "64x64",
+    "generation_seed": 42,
+    "terrain": "flat",
+    "trees": "none (tree_placer 0)",
+    "industries": "funded only",
+    "disasters": false,
+    "subsidy_duration": 1,
+    "client": "null-video spectator, joined before the census",
+    "towns": "2 (custom_town_number 2)"
+  },
+  "census": {
+    "speed_percent": 1000,
+    "requested_days": 810,
+    "covered": "0xADE20..0xAE14C",
+    "days": 811,
+    "wall_clock_s": 162,
+    "draws": 29872,
+    "by_site": {
+      "town_cmd.cpp:605": 14989,
+      "town_cmd.cpp:566": 7504,
+      "town_cmd.cpp:211": 4230,
+      "subsidy.cpp:241": 2002,
+      "subsidy.cpp:364": 475,
+      "subsidy.cpp:298": 475,
+      "town_cmd.cpp:3963": 52,
+      "town_cmd.cpp:1822": 48,
+      "subsidy.cpp:455": 26,
+      "tree_cmd.cpp:891": 18,
+      "industry_cmd.cpp:3109": 1
+    },
+    "owners": {
+      "10": 29790,
+      "0f": 82
+    },
+    "bytes": 3701289,
+    "log_sha256": "36aa4fdbe6cd09f2703b70e438cd0076201a2bcfe507dbe0346a83943279de77",
+    "industry_daily_draw": {
+      "count": 1,
+      "day_offset": 496
+    }
+  }
+}

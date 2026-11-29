@@ -204,6 +204,31 @@ meant to be, and nothing in the model predicted it.
 There is no company in this world, so that says nothing yet about P3 — but it does show that the
 ambient draws, which are nearly all of them, are attributed to nobody.
 
+### Two towns, for comparison
+
+Same seed, same settings, `custom_town_number = 2`. The arms were re-run to see which of those numbers
+belong to the calendar and which belong to the content.
+
+| 811 days, seed 42 | one town | two towns |
+| --- | --- | --- |
+| draws, all | 17,730 | 29,872 |
+| monthly `subsidy.cpp:455` | 26 | 26 |
+| industry daily `industry_cmd.cpp:3109` | 1 | 1 |
+| house cargo `town_cmd.cpp:605` + `:566` | 5,580 | 22,493 |
+| failed passenger search `subsidy.cpp:241` | 5,005 | 2,002 |
+| other searches `subsidy.cpp:298` + `:364` | 0 | 950 |
+| trace size | 2.19 MB | 3.70 MB |
+
+The two draws the model called calendar events did not move by one. Everything that reads content moved,
+and not monotonically: the second town made the passenger search *cheaper*, because it can now sometimes
+find a route instead of spending the whole retry budget. So "draws scale with content" is also too
+simple — content changes which searches converge, not only how much of them runs.
+
+That sharpens the earlier verdict. C1's clock is real and it is content-blind: 26 monthly draws either
+way, one industry draw either way, and both are exact. What fails is treating the count as one quantity.
+It is at least two — timer draws that the calendar owns, and search draws that content owns — and only
+the first is predictable from the model the page states.
+
 ## The counter-case
 
 Every probe can pass and the study still fail. If P3 confirms the prediction, the model is right and
