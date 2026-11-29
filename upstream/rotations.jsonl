@@ -22,3 +22,5 @@
 {"event":"rotation","rotation":"r000011","isotope":"studies","subject":"035cca9","gates":["build","guard"],"at":"2026-11-29T03:59:32.983Z"}
 {"event":"open","isotope":"studies","note":"four surfaces and their edges","at":"2026-11-29T04:03:47.967Z"}
 {"event":"rotation","rotation":"r000012","isotope":"studies","subject":"d2932dd","gates":["build","guard"],"at":"2026-11-29T04:03:48.140Z"}
+{"event":"open","isotope":"studies","note":"the launcher terminates; the client pins nobody","at":"2026-11-29T04:04:50.597Z"}
+{"event":"rotation","rotation":"r000013","isotope":"studies","subject":"ac50220","gates":["build","guard"],"at":"2026-11-29T04:04:50.784Z"}
