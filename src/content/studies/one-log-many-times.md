@@ -38,7 +38,7 @@ independent variable.
 A native client in this engine is a command bus and a re-simulation. The server owns the map, the commands
 and the tick; the joining client accepts whatever savegame it is given and executes every command at the
 frame the server names, for whatever company it names
-([what a native client will accept](/studies/rng-comprehension/#what-a-native-client-will-accept)). So a
+([what a native client will accept](/studies/rng-comprehension/)). So a
 client's whole experience is three things: the world it was handed, the slice of the log it was served,
 and the frame it starts at.
 

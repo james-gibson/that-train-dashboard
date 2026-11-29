@@ -1,0 +1,342 @@
+---
+title: Unnamed clocks
+description: A tick is several clocks, the economy prices one of them, and the harness has to own the rest. Stage: analysis.
+order: 7
+updated: 2026-11-29
+stage: analysis
+---
+
+# Unnamed clocks
+
+**Question.** What is a tick — and which of the engine's quantities are counted in which clock?
+
+This page began as the economy half of the [RNG comprehension tests](/studies/rng-comprehension/) and outgrew
+them: the census there needed to know which draws belonged to which clock, and answering that turned into a
+page of its own. Every claim below is read from OpenTTD 16.0 at `d48d693d7f`; **none of it is a run.** Where a
+number is mechanical — an odds ratio, a period length, a countdown — the source is cited and the arithmetic is
+shown, so a reader can check it without executing anything.
+
+The census is where the counts live: the five draw classes, their measured rates and the chunk arguments are
+on [that page](/studies/rng-comprehension/). This one is about the clocks those counts
+are measured in, and about the economic surface a simulation like this does not have.
+
+## The count lives on three clocks
+
+The oldest complaint about this engine is that nobody can say what a tick is, because it is several things
+at once — and the pin says which, and which of them is a setting.
+
+- **A tick** is 27 ms of real time at normal speed (`MILLISECONDS_PER_TICK = 27`) and one seventy-fourth of
+  a *physics* day (`DAY_TICKS = 74`). It is the unit of motion and the unit of the generator.
+- **A calendar day** is 74 ticks **by default only**. `economy.minutes_per_calendar_year` stretches it: each
+  tick adds `DAY_TICKS` to `sub_date_fract` and the day only advances when the sum passes a threshold
+  derived from that setting, so a longer calendar year means more than 74 ticks per day
+  ([`timer_game_calendar.cpp:102-110`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/timer/timer_game_calendar.cpp#L102-L110)).
+  It is the unit of every timer, and therefore of towns, subsidies and industry changes.
+- **A price** is a function of *aging periods*, not ticks and not quite days:
+  `GetTransportedGoodsIncome(…, transit_periods, …)`, with the periods scaled by `economy.cargo_aging_rate`
+  ([`economy.cpp:955-964`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L955-L964)).
+  A period is 185 ticks — two and a half days by default — and a NewGRF can set it per engine, so the unit
+  the price is counted in is itself a property of the vehicle.
+
+So the three quantities the lament names — how long a day is, what a delivery is worth, how quickly a train
+bleeds speed — are counted on three different clocks, and at least two of them are settings. Change the day
+length for a play style and the same journey takes fewer days, so it pays differently; change cargo aging to
+compensate and the subsidy timer is still counting months you just lengthened.
+
+Which lands directly on this study's numbers. The classes in the four-law table do not share a clock: the
+tile loop is per **tick**, town growth and subsidies per **calendar month**, searches per **event**, draws
+per **command**. "26 subsidy draws in 811 days" is therefore not a portable fact — it is a fact about
+`minutes_per_calendar_year`, `cargo_aging_rate` and `vehicle_breakdowns` as much as about the engine. Two
+runs with different play-style numbers are not comparable at the same seed and the same map, which is the
+lament formalised.
+
+The four provenance fields are not enough. A census manifest needs the rate settings beside the map and the
+seed: day length, cargo aging, breakdowns, and the engine's tick constant. Our arms recorded the seed and the
+map, and put `subsidy_duration` and `disasters` back to stock by hand — which is the right instinct and not
+yet a rule.
+## The fourth clock: the fleet
+
+The three-clock list above was incomplete, and the missing one is the least like a setting. **Which
+vehicles exist in year Y** is a function of the NewGRF set and the calendar together: every engine carries
+an `intro_date` and three reliability phases counted in months
+([`engine_base.h:48-56`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/engine_base.h#L48-L56)),
+and even the horizon at which ageing stops is *derived* — `_year_engine_aging_stops` is the maximum of 2050
+and every loaded engine's `base_intro + lifelength / 2`, across the current climate
+([`engine.cpp:731-748`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/engine.cpp#L731-L748)). Add a
+GRF with a late enough engine and the ageing horizon moves; change the climate and it moves again.
+
+So the fleet schedule is a fourth clock, it is measured in calendar months, and it is not a setting — it is
+an emergent property of the GRF set. Which is why the manifest needs the NewGRF list as well: the load gate
+already refuses a mismatched set (`STR_NETWORK_ERROR_CLIENT_NEWGRF_MISMATCH`), so the set *is* part of the
+world's identity, and a run's "available transport in 1960" cannot be reconstructed from the engine version
+alone.
+## Three numbers, one of them repeated
+
+The cleanest statement of the lament: a vehicle occupies three quantities at once — the game date, its
+position, and the sprite on screen — and in this engine the second and third are **the same number**. There
+is no interpolation in the renderer: the only uses of the word in the source are the terrain generator and
+the framerate display, and the viewport draws at `v->x_pos, v->y_pos`, the integers the physics wrote.
+
+So the decoupling is half done. The date is already separable from motion, through
+`minutes_per_calendar_year`; motion and rendering are not separable at all. "Slow motion" for the calendar
+exists and is a setting; "slow motion" for vehicles would mean drawing between ticks, which the viewport
+does not do — and that is the cheapest possible place to start, because rendering never touches the
+generator.
+
+Which is where owning the sync pays off. A native server paces every client from one frame counter, so all
+peers advance together; a terminating proxy sends `_frame_counter_server` and `_frame_counter_max` per
+connection, so one client can be run fast and another slow — at the same price as fogging, because the seed
+it must send is the one matching *that* client's world, and knowing it means simulating that world. Superspeed
+and slow motion are purchasable, and the purchase is a simulator per view.
+## Cargo is production plus decay, and the decay is the signal
+
+A grid that controls cargo flows changes the biggest content class in the census, and it does so in a way
+worth stating precisely, because cargo turns out to be two classes wearing one name.
+
+- **Production** is drawn per entity. A town house draws through `TownGenerateCargoBinomial` — one draw per
+  cargo type per call, and the binomial is what decides the *amount*
+  ([`town_cmd.cpp:566`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/town_cmd.cpp#L566)) — and an
+  industry draws around its monthly production change. A grid that fixes its entities fixes this rate, so it
+  is a design parameter rather than noise. It does not vanish, and it still costs trace bytes, but it does
+  not confound anything: the same world draws the same amount in every arm, so it cancels in a comparison.
+- **Movement draws nothing.** `src/linkgraph/` contains no `Random` and no `Chance16` at all. Distributing
+  cargo along the graph is deterministic; the grid controls the graph, so the grid controls this cost
+  completely — it is zero unless something decays.
+- **Decay draws.** `StationCargoList::Truncate` calls `RandomRange` to choose which packets to drop
+  ([`cargopacket.cpp:794`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/cargopacket.cpp#L794)),
+  and it is called from `TruncateCargo` in exactly two places: cargo that has not been picked up for 255
+  ticks is discarded, and cargo waiting above the station's limit is cut down (`station_cmd.cpp:3994`,
+  `:4114`).
+
+So the answer to "do the base cargo draws matter" is: **not in the comparison, and not at all in a
+provisioned grid.** Identical content draws identical production, so it cancels; movement is draw-free; and
+decay only happens when a queue is abandoned or over capacity.
+
+Which makes the decay class the most useful number in the trace. **Every decay draw is a queue nobody
+served.** A well-designed grid has none, and a grid that has some has just been told, by the generator
+itself, where the flow failed — which is contested corridors' "corridor contested" metric, measured for free
+by the instrument that was supposed to be about randomness.
+## Who got the on-time delivery?
+
+The natural reading of "transit days" is wrong in two ways, and both are worth knowing before anyone prices
+a route by hand.
+
+**Only time aboard counts.** `periods_in_transit` is advanced by `VehicleCargoList::AgeCargo`, called from
+the vehicle tick ([`vehicle.cpp:1021-1026`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L1021-L1026)),
+and there is no equivalent on `StationCargoList` at all. So:
+
+| the month in the question | counted? |
+| --- | --- |
+| a month **loading** at the platform | **no** — the cargo is still the station's |
+| a day **in a depot**, cargo aboard | **yes** — the vehicle ages its cargo whether it moves or not |
+| a year **crossing the map** | yes, one period per 185 ticks |
+| a week **unloading** | **no**, once it is off the vehicle |
+| waiting at an interchange | **no**, however long |
+
+**And a period is not a day.** It is `Ticks::CARGO_AGING_TICKS = 185`, two and a half days, and
+`PROP_*_CARGO_AGE_PERIOD` lets a NewGRF change it per engine. So two trains carrying the same cargo over the
+same distance can pay differently because one of them was defined to age its cargo faster — the clock is a
+*vehicle property*, which is a sentence that would be strange in any other engine and is normal here.
+
+So the answer to "who got the on-time delivery" is: nobody, in the sense you meant. The shipment is scored on
+the loaded legs only, which is why a consolidation hub is price-free — wait as long as you like at the
+interchange. What the station charges instead is a different clock: the rating updates every 185 ticks, and
+`time_since_pickup` saturates after 255 of those — around 637 days — at which point the cargo is truncated,
+which is the draw we met above. Patience is subsidised for about two years and then the cargo is destroyed.
+## A NewGRF can turn the clock off, and the geometry collapses
+
+The aging period is a raw 16-bit word with no validation at all: `ei->cargo_age_period = buf.ReadWord()`
+([`newgrf_act0_trains.cpp:286-288`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/newgrf/newgrf_act0_trains.cpp#L286-L288),
+and the same three lines in the ship, road and aircraft handlers). And the vehicle tick skips ageing
+entirely when the value is zero (`if (v->vcache.cached_cargo_age_period != 0)`).
+
+So **`0` means cargo never ages**, and one and the same field spans "never" (0), "ages 74 times a game day"
+(1), and "ages every 65535 ticks" (65535). A NewGRF can therefore make one class of vehicle age-free — which
+is an HTTP packet with an infinite TTL, and it is one property away.
+
+What it cannot do is wrap the counter. `VehicleCargoList::AgeCargo` stops at `UINT16_MAX` deliberately: the
+age saturates rather than rolling over, which is the one guardrail in the mechanism and the reason a long
+enough trip cannot become a short one.
+
+The packet reading is close enough to be useful: a `CargoPacket` carries a header (`periods_in_transit`,
+`source`, `first_station`, `next_hop`), a payload (`count`), a hop-free transport (the link graph draws
+nothing), a TTL of its own at the station (`time_since_pickup` to truncation), and a drop that draws. A
+network where every hop is free and only production and drop cost anything.
+
+Which is why the clock is doing more work than it looks. Turn ageing off and the time factor is pinned at its
+maximum, so income becomes `distance × 255 × pieces` — strictly increasing in distance, with no cost to
+waiting. The optimal network under that rule is a star: one hub, the longest possible hops, and no reason to
+localise anything. The 2.5-day period is what makes short-haul viable at all, and the per-engine override is
+what lets a fleet arbitrage it — the same cargo, the same distance, a different price, because it rode a
+different engine.
+## One price, and a lottery of route multipliers
+
+There is no region in the economy, and it is worth being exact about how completely absent it is, because
+that absence is what a regional study would have to build.
+
+Income is `distance × time_factor × pieces × current_payment`, and `current_payment` is a **global** figure:
+one base rate per cargo type from the NewGRF, scaled by economy inflation
+([`economy.cpp:792`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L792)). A tonne of
+coal is worth the same per tile whichever corner of the map accepts it. Nothing in the formula knows where
+the delivery happened beyond how far it travelled.
+
+The only regional instrument in the engine is the **subsidy**, and it is a lottery rather than a price: it
+multiplies the profit of one delivery by 1.5, 2, 3 or 4 depending on a difficulty setting, for one cargo
+between one pair of stations, for a fixed duration, granted by the monthly `RandomRange(16)` draw
+([`economy.cpp:1122-1128`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L1122-L1128)).
+A route-specific multiplier is as close as this engine gets to a spot price, and it is closer to a contract
+than a market.
+
+Nor can the two obvious extensions add one. A NewGRF sets `initial_payment`, which is a global base. A
+GameScript can *read* a price (`GSEconomy::GetPrice`) and cannot set one — and, sharper still, **there is no
+cargo-delivered event at all**: the twenty-six GameScript event types cover vehicles, companies, subsidies,
+industries, towns, disasters and story pages, and not one of them is a trade. So even *observing* the
+economy means sampling station and vehicle cargo every tick and diffing it.
+
+Which settles where a regional economy has to live. The engine moves the cargo; the proxy prices it. That
+makes the price surface the third thing the proxy owns, after plans and the clock — and it reframes
+"politics" as an intervention on prices rather than on ratings: a subsidy you can buy, a tariff you can set,
+a corridor you can make expensive. None of that is a patch to OpenTTD. All of it is a ledger beside it.
+## A single clock is a well-balanced system, and not a game
+
+The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
+
+Income is linear in distance and in a time factor: `dist × time_factor × pieces × payment`, where
+`time_factor` sits at its maximum while transit is under a cargo-specific number of days, falls by one per day
+for a while, then by two, then decays asymptotically to a floor
+([`economy.cpp:985-1017`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L985-L1017)).
+So revenue per tile is a function of **transit days and nothing else.**
+
+Now require what the last message asked for — vehicles that never slow. Transit days become
+`distance / speed`, a constant of motion, so income per delivery is `dist × (255 − k·dist)`: a downward
+parabola with **one** optimum, solvable on paper, independent of route, terrain, junctions or the player. That
+is what well balanced means in the engineering sense: a single solution and nothing to tune.
+
+And it is precisely why the game does not do it. Real vehicles accumulate speed per tick, lose it on curves
+and slopes and at signals, and the loss is **not linear in distance** — a short route pays disproportionately
+for its acceleration. That non-linearity is where strategy lives, and it is also where the second clock
+appears: motion and the calendar stop being proportional, and every later quantity inherits the gap.
+
+Which leaves two ways to be well balanced, and they are opposites. Collapse the clocks — constant speed, one
+solvable balance, no game. Or keep several clocks and **name them**, so a quantity can be stated in the unit
+it is actually measured in. The original engine did neither on purpose, which is why the lament exists; a lab
+that owns its sync gets to choose, and `local-time` is the vocabulary for choosing the second.
+## The checkerboard is a protocol, and the engine enforces only space
+
+Alternate the cells, alternate the slots, and every vehicle knows from the tick alone whether it is allowed
+in a square: `tick mod 2` gives the colour, so the rule needs no coordinator, only a shared clock. That is
+the one thing the shared tick is genuinely good for, and it is worth stating because everything else in this
+study treats the shared clock as a liability.
+
+The engine will not enforce it, in either half. **Space it can do**: rail signals of every kind, and one-way
+road tiles through `DisallowedRoadDirections`
+([`road_type.h:85`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/road_type.h#L85)). **Time it can
+express**: `Order::wait_time` is literally "how long in ticks to wait at the destination"
+([`order_base.h:53`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/order_base.h#L53)), and
+`Commands::SetTimetableStart` anchors a schedule to a tick. So a cooperating vehicle can be *told* to hold
+through its forbidden interval.
+
+What it cannot do is price. YAPF's cost function is geometric — slopes, curves, signals, track types — and
+contains no money term anywhere; the pathfinder is as price-blind as it is draw-free. So a toll cannot steer
+a native path. The checkerboard is therefore enforced **economically**: the proxy prices the wrong-colour
+square in the wrong slot, and the agent's score does the avoiding. Which means the price surface has to be
+visible to the agent before it decides, and the toll map becomes part of the brief — the same digest that
+`one-log-many-times` is built around.
+
+And the scheme instruments itself. A vehicle that is priced out of a block does not queue in it, and a queue
+that does not form does not draw: `StationCargoList::Truncate` fires only when cargo is stuck. So the toll's
+success is a fall in decay draws. A congestion toll with a free, exact meter is an unusually good deal.
+## The toll as a premium: the engine supplies the tail, the proxy supplies the price
+
+Read the checkerboard as insurance rather than as a congestion charge and the roles separate cleanly, which
+is probably why the three tiers of contested corridors keep reappearing in it: YAPF is the driver on a shift,
+signals are the software deciding who goes, and the price is the actuary's table.
+
+The engine supplies the tail of that distribution and nothing else:
+
+- **the hazard exists**: trains collide with trains of the *same* company when their positions overlap, and
+  are excluded in depots, at different owners, and at any height difference over five pixels
+  ([`train_cmd.cpp:3290-3326`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/train_cmd.cpp#L3290-L3326)).
+  Signals normally make that impossible, so a hazard is something a company *builds* — an unsignalled
+  section, a crossing — which is exactly the "block that must not be entered";
+- **the loss is real but indirect**: the consist is destroyed, which is its capital value gone, and station
+  ratings are modified. There is no fine;
+- **it is observable at the instant**: `ScriptEventVehicleCrashed` is raised for both the AI and the game
+  script ([`train_cmd.cpp:3256-3257`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/train_cmd.cpp#L3256-L3257)),
+  so a proxy can book the claim the moment it happens;
+- **ruin is a countdown**: a company past its loan limit starts `months_of_bankruptcy`, is announced at month
+  four, and is deleted at month ten.
+
+So the premium is the one thing the engine does not have, and it is the one thing an actuary needs. Which
+means the loss distribution has to be *earned before it can be priced*: P(crash | skip) is a statistic, and
+statistics come from the forks. The insurance model is downstream of the ensemble, not parallel to it — the
+panel produces the table, the table sets the toll, the toll shapes the driving, and a crash either pays or
+banks the ruin.
+## Planes crash per tick of braking, not per landing
+
+The postulate is right and the mechanism is exactly the one described. `MaybeCrashAirplane` is called from
+the aircraft controller only when the brake flag is set **and** the aircraft is still faster than taxi speed
+([`aircraft_cmd.cpp:1017-1019`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/aircraft_cmd.cpp#L1017-L1019))
+— that is, on every tick of the landing roll. Holding in the pattern rolls nothing; braking over the runway
+rolls the dice once per tick, so the exposure is the length of the roll.
+
+The odds are worth knowing, because they are not small once multiplied by the roll:
+
+```cpp
+prob = (0x4000 << _settings_game.vehicle.plane_crashes) / 1500;   // else the setting is 0 and it returns
+if (GB(Random(), 0, 22) > prob) return;
+```
+
+against a 22-bit draw, so: setting `0` never crashes, `1` is about 1 in 384,000 per tick, and the default `2`
+is about 1 in 192,000 per tick. A twenty-tick roll at the default is roughly 1 in 9,600 landings. And the
+short-strip branch ignores the setting entirely: a fast jet landing on a short strip uses `prob = 3276`,
+about **1 in 1,280 per tick** — a twenty-tick roll is 1 in 64. That one combination is the whole reason
+airports have a length, and it is the only crash path the difficulty setting cannot soften.
+
+A crash is also worse than a lost aircraft: `MaybeCrashAirplane` sets every goods rating at the station to
+`1` and truncates the station's cargo before the plane even falls.
+## Revenue has a floor; cost has no ceiling
+
+Take the hundred-year passenger train. The payment does not go negative and it does not go to zero: the time
+factor bottoms out at `1` against a maximum of `255`, so a century-late delivery still pays about a
+four-thousandth of a prompt one, on the same distance, with the same passengers.
+
+What kills the company is the other clock. Running costs accrue **daily** — `RunVehicleCalendarDayProc` walks
+the vehicle pool once per calendar day and charges upkeep
+([`vehicle.cpp:939-948`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/vehicle.cpp#L939-L948)) — so a
+hundred-year trip is 36,500 days of cost against a payment that has already floored. Bankruptcy is then the
+ten-month countdown, and the score is net worth, so it dies twice over.
+
+The asymmetry is the balance statement worth keeping: **revenue is bounded below, cost is not bounded above.**
+Lateness is not punished by a fine, it is priced at a floor while the meter keeps running — which is why
+"deliver it eventually" is almost always wrong, and why the cost clock, not the price clock, is the one that
+decides whether a route is viable.
+## The politics reading
+
+The three "political" channels are three different kinds of draw, and the distinction is the whole
+argument:
+
+- **Subsidies** are calendar draws — 26 in 811 days, content-blind, owned by nobody. They belong to P2's
+  timer class.
+- **A bribe** is a command-time `Chance16(1, 14)`, so it is one of the few draws that carries a company
+  (`town_cmd.cpp:3673`), and its failure is punitive: six months unwanted and the rating cut down. It is a
+  draw with a name attached to it.
+- **Shares** do not exist in this version — `BuyCompany` settles a bankrupt rival and there is no equity
+  market to trade in.
+
+So a policy layer over politics is a policy over the smallest draw class in the census: one draw per
+bribe attempt against roughly twenty-two ambient draws a game day. That is either the argument for
+building per-company streams for that class in particular, or the argument that the class is too small to
+carry the idea. It is a measurement, and it needs a company, which is the same prerequisite P3 and P7
+already share.
+
+## Status
+
+Nothing here is a run. Every number is read from the pin and cited, so the page is a *checkout analysis* rather
+than a measurement — which is a weaker kind of claim than the census can make, and stronger than a design
+note, because the arithmetic is falsifiable by reading.
+
+The consequence for the harness is the list, not the numbers: a run needs the rate settings beside the map and
+the seed, a regional price surface if it wants a market, a premium if it wants insurance, and a clock of its own
+if it wants more than one speed. Those four things are all outside the engine, and all of them are stated here
+before anything is built on them.
