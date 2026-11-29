@@ -64,12 +64,27 @@ get a long way, but each surface has an edge, and two of the edges matter:
 | the launcher (process, config, stdin console, savegames on disk) | lifecycle, settings, `save` / `load` / `pause`, the savegame bytes, every log and trace | anything inside a frame; there is no console verb for building |
 | a GameScript | the whole world read-only, goals, story pages, news, `ScriptEventCompanyInTrouble` and the rest of the event stream | construction — the `@api game` set has no building API at all |
 | an AI | construction and vehicle commands for its own company; it *is* the in-engine builder | other companies' assets, and the world outside its own view |
-| a socket in the middle | proxying, dropping, delaying, terminating | **editing**. The game and admin sockets install AEAD encryption after the join handshake (`Packet::Encrypt` / `Decrypt`, `packet.cpp:272-281`), so a modified packet fails its MAC and the session dies |
+| a socket **in path** | proxying, dropping, delaying | editing a session it does not terminate: game and admin sockets install AEAD encryption after the join handshake (`Packet::Encrypt` / `Decrypt`, `packet.cpp:272-281`), so a modified packet fails its MAC |
+| a launcher that **terminates** | everything, rewriting included — it supplies the client's key, and if it also runs the server it can authorise that key in `server_authorized_keys` | nothing. It is not in the middle; it is both ends |
 
 So the honest division is four-way rather than three-way: the **launcher** owns time and lifecycle, a
-**GameScript** observes and announces, an **AI** builds, and **savegames** carry state. A TCP proxy is a
-delayer, not a rewriter — which is one reason a launcher is the safer place to sit: it can do everything a
-proxy can do and also edit the savegame sitting on disk, where nothing is authenticated.
+**GameScript** observes and announces, an **AI** builds, and **savegames** carry state.
+
+And the launcher's reach over the wire is stronger than "proxy". A proxy *in path* can only delay, because
+the session is authenticated end to end. But a launcher is not in path — it is an endpoint, and it holds
+the key material. The handshake is X25519 and **one-sided**: the server checks the joining party against
+`server_authorized_keys` (and `rcon` and `admin` have their own lists), while the client's handler has no
+such check at all — `IsAllowed` is called on the server's receive path only
+([`network_crypto.cpp:360`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/network_crypto.cpp#L360)).
+So a client cannot tell which server it is talking to, a launcher that terminates its connection is
+indistinguishable from the real one, and if the same launcher runs the server it can authorise the client's
+key on that side too. Two legitimate encrypted sessions, and the launcher in between sees and rewrites
+everything.
+
+That is the same shape as the savegame finding, one level down: **the client accepts any world and any
+server.** Trust here is topological — the launcher is trusted because it is both ends, not because a
+certificate proves it — which is worth stating plainly in any study that claims a trace, a log or a
+savegame came from a particular peer.
 
 **What the proxy may own.** The tempting reading is that a proxy could own the game state itself and
 let the engine fall away. It cannot, without losing the thing that makes any of this checkable: if the
