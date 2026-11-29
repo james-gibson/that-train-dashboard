@@ -229,6 +229,48 @@ way, one industry draw either way, and both are exact. What fails is treating th
 It is at least two — timer draws that the calendar owns, and search draws that content owns — and only
 the first is predictable from the model the page states.
 
+## Can a script override the draws?
+
+A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
+doors, all shut, plus the patch the fork probe already needs.
+
+**An in-game script has its own generator.** GameScripts and AIs draw from
+`ScriptObject::random_states[owner]` — one 64-bit `Randomizer` per owner, "game script uses
+`OWNER_DEITY`"
+([`script_object.hpp:354`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_object.hpp#L354)).
+`ScriptBase::Rand`, `RandRange` and `Chance` all read that stream
+([`script_base.cpp:18-36`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_base.cpp#L18-L36)).
+The only contact the script subsystem has with `_random` is initialisation, and it takes a **copy** —
+`Randomizer random = _random;` — with the header saying so: "`_random` does not get changed"
+([`script_object.cpp:346`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/script/api/script_object.cpp#L346)).
+There is no `SetRandomSeed` in the script API at all. A GameScript cannot override the world's draws,
+cannot consume them, and cannot even nudge them.
+
+**An admin-port script can only speak two mutations.** The admin protocol offers
+`AdminRemoteConsoleCommand` and `AdminGameScript`, a JSON string handed to the running GameScript
+([`tcp_admin.h:26-28`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/network/core/tcp_admin.h#L26-L28)).
+The first runs console commands, and no stock console command writes `_random`: `newgame <seed>`
+regenerates a world instead of substituting numbers into the running one, and
+`game_creation.generation_seed` only applies to the next generation. An `autoexec.scr` has the same
+command set and the same answer.
+
+**A patched server can, and that is what P6 is for.** Railhead's patch adds `reseed <seed>`, which calls
+`_random.SetSeed` behind `ConHookServerOrNoNetwork`. It is the only route, it is engine-level rather
+than script-level, and it is only safe where nothing is checking: with a client attached, a divergent
+reseed is caught at the next sync frame, which is exactly the check P5 exists to price.
+
+The consequence for the study is not a footnote. The engine **already has per-company streams** — for
+scripts. `random_states` is indexed by owner across all nineteen owner slots, and the world stream is
+kept shared on purpose, because that shared stream is what the desync check compares. So C4's question
+has a sharper answer than the census can give it: a draw is attributable to a company precisely when it
+came from that company's script stream, where attribution is exact by construction, and unattributable
+when it came from `_random`, where it is unattributable by design and not by accident of logging.
+
+That also bounds P4. A savegame carries the world pair in the miscellaneous chunk **and** up to nineteen
+more pairs in `SRND` ([`randomizer_sl.cpp:19-45`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/saveload/randomizer_sl.cpp#L19-L45)).
+Rewinding `_random` is exact for the world and silent about every script, and a reader that says
+otherwise is overclaiming.
+
 ## The counter-case
 
 Every probe can pass and the study still fail. If P3 confirms the prediction, the model is right and
