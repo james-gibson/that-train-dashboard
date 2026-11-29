@@ -488,6 +488,31 @@ served.** A well-designed grid has none, and a grid that has some has just been 
 itself, where the flow failed — which is contested corridors' "corridor contested" metric, measured for free
 by the instrument that was supposed to be about randomness.
 
+### A single clock is a well-balanced system, and not a game
+
+The price formula makes the previous section concrete, and it says exactly what "well balanced" costs.
+
+Income is linear in distance and in a time factor: `dist × time_factor × pieces × payment`, where
+`time_factor` sits at its maximum while transit is under a cargo-specific number of days, falls by one per day
+for a while, then by two, then decays asymptotically to a floor
+([`economy.cpp:985-1017`](https://github.com/OpenTTD/OpenTTD/blob/d48d693d7f/src/economy.cpp#L985-L1017)).
+So revenue per tile is a function of **transit days and nothing else.**
+
+Now require what the last message asked for — vehicles that never slow. Transit days become
+`distance / speed`, a constant of motion, so income per delivery is `dist × (255 − k·dist)`: a downward
+parabola with **one** optimum, solvable on paper, independent of route, terrain, junctions or the player. That
+is what well balanced means in the engineering sense: a single solution and nothing to tune.
+
+And it is precisely why the game does not do it. Real vehicles accumulate speed per tick, lose it on curves
+and slopes and at signals, and the loss is **not linear in distance** — a short route pays disproportionately
+for its acceleration. That non-linearity is where strategy lives, and it is also where the second clock
+appears: motion and the calendar stop being proportional, and every later quantity inherits the gap.
+
+Which leaves two ways to be well balanced, and they are opposites. Collapse the clocks — constant speed, one
+solvable balance, no game. Or keep several clocks and **name them**, so a quantity can be stated in the unit
+it is actually measured in. The original engine did neither on purpose, which is why the lament exists; a lab
+that owns its sync gets to choose, and `local-time` is the vocabulary for choosing the second.
+
 ## Can a script override the draws?
 
 A question the C4 claim turns on, and the answer is in the source rather than in a run: **no.** Three
