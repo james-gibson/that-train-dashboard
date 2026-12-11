@@ -86,3 +86,5 @@
 {"event":"rotation","rotation":"r000043","isotope":"studies","subject":"95a7f43","gates":["build","guard"],"at":"2026-11-29T07:06:32.927Z"}
 {"event":"open","isotope":"studies","note":"redundancy has a price per tile","at":"2026-11-29T07:13:34.538Z"}
 {"event":"rotation","rotation":"r000044","isotope":"studies","subject":"a927acc","gates":["build","guard"],"at":"2026-11-29T07:13:34.708Z"}
+{"event":"open","isotope":"contrast","note":"Pouf ink pairs measured at build time; RULES-09 claimed","at":"2026-12-11T04:11:34.954Z"}
+{"event":"rotation","rotation":"r000045","isotope":"contrast","subject":"752dff3","gates":["build","contrast","guard"],"at":"2026-12-11T04:11:41.216Z"}
