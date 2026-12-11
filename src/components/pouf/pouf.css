@@ -79,6 +79,11 @@
    * because `--muted` follows the page theme and becomes lavender in dark
    * mode. #493b64 clears 5.03:1 on the lowest-contrast brand accent. */
   --on-accent-muted: #493b64;
+  /* The focus indicator's ink, declared once so it can be measured: the page
+   * ink clears 12:1 on the light surface and 15:1 in dark. A component that
+   * needs a different ring re-declares this token, never an alpha colour —
+   * `scripts/contrast.mjs` refuses to guess a ratio after alpha. */
+  --focus: var(--ink);
   /* Inverse and code surfaces intentionally diverge in dark mode. Simply
    * swapping page ink/background makes command bars and inverse pills turn
    * into large white slabs, which overwhelms an otherwise dark interface. */
@@ -776,7 +781,7 @@
   margin: var(--s1) var(--s2);
 }
 .pouf-menubar__trigger:focus-visible {
-  outline: 3px solid var(--purple);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1747,7 +1752,7 @@
   cursor: pointer;
 }
 .pouf-table__rowaction:focus-visible {
-  outline: 3px solid var(--focus, rgba(155, 106, 255, 0.55));
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -1780,7 +1785,7 @@
   opacity: 1;
 }
 .pouf-table__sort:focus-visible {
-  outline: 3px solid var(--focus, rgba(155, 106, 255, 0.55));
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
