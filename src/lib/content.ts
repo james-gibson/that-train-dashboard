@@ -30,7 +30,7 @@ const rawFiles = import.meta.glob('../content/**/*.md', {
 const field = (frontmatter: string, name: string) =>
   new RegExp(`^${name}:\\s*(.+)$`, 'm').exec(frontmatter)?.[1]?.trim().replace(/^["']|["']$/g, '') ?? ''
 
-const slugify = (text: string) =>
+export const slugify = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
 function toPage(path: string, source: string): Page | null {

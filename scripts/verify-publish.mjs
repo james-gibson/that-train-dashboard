@@ -82,6 +82,64 @@ for (const file of contentFiles) {
   }
 }
 
+// 3b. every root-relative reference sits under the Pages mount (#12)
+// A Markdown link is written `/studies/x/`; the renderer has to prefix the
+// mount. A built page that still says `/studies/x/` is a link that works in dev
+// and 404s in production, so the shell is checked, not the source.
+const rootRefs = []
+for (const file of rel.filter((name) => name.endsWith('.html'))) {
+  const html = await readText(join(DIST, file))
+  for (const match of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+    rootRefs.push({ file, ref: match[1] })
+  }
+}
+for (const { file, ref } of rootRefs) {
+  if (ref !== expectedBase.slice(0, -1) && !ref.startsWith(expectedBase)) {
+    fail('base-path', `${file} references ${ref}, which escapes the mount ${expectedBase}`)
+  }
+}
+
+// 4b. every fragment names a heading on the page it points at (#12)
+// The headings array in content.ts is derived from the same body text, so the
+// guard recomputes the slugs from the files rather than trusting a rendering.
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+const headingIds = new Map()
+for (const file of contentFiles) {
+  const source = await readText(file)
+  const route = `/${relative('src/content', file).replace(/\.md$/, '')}`
+  headingIds.set(route, new Set([...source.matchAll(/^##\s+(.+)$/gm)].map((m) => slug(m[1].trim()))))
+}
+const withoutFragment = (path) => {
+  const clean = path.replace(/#.*$/, '').replace(/\/+$/, '')
+  return clean || '/'
+}
+for (const file of contentFiles) {
+  const source = await readText(file)
+  const route = `/${relative('src/content', file).replace(/\.md$/, '')}`
+  for (const match of source.matchAll(/\]\((\/[^)\s]*#[^)\s]+)\)/g)) {
+    const [path, fragment] = match[1].split('#')
+    const target = withoutFragment(path)
+    if (!headingIds.get(target)?.has(fragment)) {
+      fail('fragment', `${file} links to ${match[1]}, which is not a heading on ${target}`)
+    }
+  }
+  for (const match of source.matchAll(/\]\(#([^)\s]+)\)/g)) {
+    if (!headingIds.get(route)?.has(match[1])) {
+      fail('fragment', `${file} links to #${match[1]}, which is not a heading on this page`)
+    }
+  }
+}
+// The ids have to reach the shipped HTML, not only the source model.
+for (const [route, ids] of headingIds) {
+  if (!ids.size) continue
+  const html = await readText(join(DIST, route.replace(/^\//, ''), 'index.html'))
+  for (const id of ids) {
+    if (!html.includes(`id="${id}"`)) {
+      fail('fragment', `dist${route}/index.html has no id="${id}" — the heading renderer lost the anchor`)
+    }
+  }
+}
+
 // 5. llms.txt lists every page
 for (const file of contentFiles) {
   const route = relative('src/content', file).replace(/\.md$/, '')
